@@ -1,4 +1,4 @@
--- Tally: one shared debt between exactly two people.
+-- Debt-B-Gone: one shared debt between exactly two people.
 -- Run once in the Supabase SQL editor.
 -- Clients can only read. Every change goes through the three functions below.
 

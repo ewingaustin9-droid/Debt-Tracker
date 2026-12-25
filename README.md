@@ -1,4 +1,4 @@
-# Debt-Tracker (Tally)
+# Debt-B-Gone
 
 A shared debt tracker for two people. Plain files, no build step.
 
