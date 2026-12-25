@@ -11,6 +11,10 @@ A shared debt tracker for two people. Plain files, no build step.
 
 First entry: the person who is owed taps **Set starting debt** on the Balance tab. It counts at once; everything after it needs the other person to accept.
 
+Notifications (optional, free): deploy `supabase/functions/notify` with JWT checking off, put your project address in
+`3-notifications.sql` and run it, then open `https://<project>/functions/v1/notify` and copy the key into `config.js` as
+`pushKey`. Each person taps **Turn on** in the app. iPhones need iOS 16.4 and the app on the Home Screen.
+
 Scanning receipts and note screenshots runs on the phone (`reader.js`, with the open-source Tesseract reader in
 `vendor/ocr`). It is free, needs no key, and pictures never leave the device.
 

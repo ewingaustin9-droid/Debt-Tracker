@@ -11,15 +11,17 @@ alter default privileges in schema public grant all on tables to anon,authentica
 insert into auth.users values('${U.a}','person-one@example.com'),('${U.b}','person-two@example.com'),('${U.x}','x@example.com');`);
 await db.exec(fs.readFileSync(A+'1-schema.sql','utf8'));
 await db.exec(fs.readFileSync(A+'2-people.sql','utf8').replace('NAME ONE','Dana').replace('NAME TWO','Alex'));
+await db.exec(`create role service_role; create schema net; create table net.calls(url text,body jsonb); create function net.http_post(url text,body jsonb) returns bigint language sql as $$insert into net.calls values(url,body);select 1::bigint$$;`);
+await db.exec(fs.readFileSync(A+'3-notifications.sql','utf8').replace('create extension if not exists pg_net;',''));
 const as=(uid,q,p=[])=>db.transaction(async t=>{await t.query(`select set_config('app.uid',$1,true)`,[uid||'']);await t.exec(`set local role ${uid?'authenticated':'anon'}`);return (await t.query(q,p)).rows});
 const no=async(n,uid,q,p)=>{try{const r=await as(uid,q,p);ok(n,false,JSON.stringify(r))}catch(e){ok(n,true,'-> '+e.message)}};
-let newPw='';const imgs=[],R={readable:true,store:'Target <i>',items:[{name:'Milk',price:3.49,taxable:false},{name:'Lamp <b>',price:40,taxable:true},{name:'Towels',price:20,taxable:true}],tax:4.95,other:0,total:68.44};const reads=[[200,R],[200,{...R,total:70}],[200,{readable:false,items:[],total:0}],[200,{readable:true,kind:'note',store:'What I owe',items:[{name:'Concert tickets',price:120,taxable:true},{name:'Gas',price:45.5,taxable:true},{name:'Rent help',price:600,taxable:true}],tax:0,other:-200,total:565.5}],[200,{readable:true,kind:'note',store:'',items:[{name:'Pizza',price:18,taxable:true},{name:'Uber',price:22.25,taxable:true}],tax:0,other:0,total:0}],[500,{error:'Receipt reading isn’t set up yet.'}]];
+const PUSH='BETSsPn7SA7TjphcH9wyQ6WsR9Zu3gzT04kqLnTunutDWwzjrfiyoA8Ew_MsC6pCaoJpZfGE1SG5b_UQQk5cfVw';let newPw='';const imgs=[],R={readable:true,store:'Target <i>',items:[{name:'Milk',price:3.49,taxable:false},{name:'Lamp <b>',price:40,taxable:true},{name:'Towels',price:20,taxable:true}],tax:4.95,other:0,total:68.44};const reads=[[200,R],[200,{...R,total:70}],[200,{readable:false,items:[],total:0}],[200,{readable:true,kind:'note',store:'What I owe',items:[{name:'Concert tickets',price:120,taxable:true},{name:'Gas',price:45.5,taxable:true},{name:'Rent help',price:600,taxable:true}],tax:0,other:-200,total:565.5}],[200,{readable:true,kind:'note',store:'',items:[{name:'Pizza',price:18,taxable:true},{name:'Uber',price:22.25,taxable:true}],tax:0,other:0,total:0}],[500,{error:'Receipt reading isn’t set up yet.'}]];
 // server
 const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','content-type':'application/json'};
 http.createServer(async(q,r)=>{const u=new URL(q.url,'http://x');let b='';for await(const c of q)b+=c;
  const send=(s,o)=>{r.writeHead(s,cors);r.end(o===undefined?'':JSON.stringify(o))};
  if(q.method==='OPTIONS')return send(200,{});
- if(u.pathname==='/config.js'){r.writeHead(200,{'content-type':'text/javascript'});return r.end(`window.TALLY_CONFIG={supabaseUrl:"http://localhost:${PORT}",supabaseKey:"k"}`)}
+ if(u.pathname==='/config.js'){r.writeHead(200,{'content-type':'text/javascript'});return r.end(`window.TALLY_CONFIG={supabaseUrl:"http://localhost:${PORT}",supabaseKey:"k",pushKey:"${PUSH}"}`)}
  if(u.pathname.startsWith('/auth/v1/token')){const e=JSON.parse(b);const id={'person-one@example.com':U.a,'person-two@example.com':U.b,'x@example.com':U.x}[e.email];if(!id||e.password!=='pw')return send(400,{error_code:'invalid_credentials',msg:'Invalid login credentials'});
   const j=o=>Buffer.from(JSON.stringify(o)).toString('base64url');const exp=Math.floor(Date.now()/1e3)+9999;return send(200,{access_token:`${j({alg:'HS256'})}.${j({sub:id,exp})}.${j('s')}`,token_type:'bearer',expires_in:9999,expires_at:exp,refresh_token:'r',user:{id,email:e.email}})}
  if(u.pathname==='/auth/v1/user'&&q.method==='PUT'){newPw=JSON.parse(b).password;return send(200,{id:U.a,email:'person-one@example.com'})}
@@ -98,8 +100,30 @@ await no('self accept',U.a,`select respond_entry($1,true)`,[id]);await no('direc
 await no('direct insert',U.a,`insert into entries(id,kind,amount_cents,note,created_by) values(gen_random_uuid(),'charge',1,'x','${U.b}')`);await no('direct delete',U.a,'delete from entries');
 await no('member edit',U.a,`update members set role='creditor'`);await no('stranger submit',U.x,`select submit_entry(gen_random_uuid(),'charge',5,'x')`);await no('stranger accept',U.x,`select respond_entry($1,true)`,[id]);
 await no('anon read',null,'select * from entries');await no('anon submit',null,`select submit_entry(gen_random_uuid(),'charge',5,'x')`);
-ok('stranger reads 0 rows',(await as(U.x,'select * from entries')).length===0);await no('cancel other\'s',U.b,`select cancel_entry($1)`,[id]);await no('negative',U.a,`select submit_entry(gen_random_uuid(),'charge',-5,'x')`);
-const id2=id.replace(/4$/,'5');await as(U.a,`select submit_entry($1,'payment',5,'x')`,[id2]);await as(U.b,`select respond_entry($1,true)`,[id]);await no('double accept',U.b,`select respond_entry($1,true)`,[id]);await no('accept past zero',U.b,`select respond_entry($1,true)`,[id2]);
+// notifications
+await no('stranger device',U.x,`select save_device('https://web.push.apple.com/x','k','a')`);await no('device elsewhere',U.a,`select save_device('https://evil.example/web.push.apple.com/','k','a')`);await no('device lookalike',U.a,`select save_device('https://evilpush.apple.com.example/x','k','a')`);
+await no('read devices',U.a,'select * from push_devices');await no('read keys',U.a,'select * from push_keys');await no('read sent',U.a,'select * from push_sent');
+{const n=(await db.query('select count(*)::int c from net.calls')).rows[0].c,p=(await db.query("select count(*)::int c from entries where note<>'Starting debt'")).rows[0].c;ok('one announcement for each request, none for the start',n===p&&n>3,n+' '+p)}
+{const full=await chromium.launch({channel:'chromium'});  // the headless shell crashes on icon badges
+const c=await full.newContext({viewport:{width:390,height:844},hasTouch:true});await c.grantPermissions(['notifications'],{origin:`http://localhost:${PORT}`});
+await c.addInitScript(()=>{if(location.protocol==='about:')return;let perm=localStorage.getItem('perm')||'default',sub=null;Object.defineProperty(Notification,'permission',{get:()=>perm});Notification.requestPermission=async()=>{perm='granted';localStorage.setItem('perm',perm);return perm};
+ PushManager.prototype.getSubscription=async()=>sub;PushManager.prototype.subscribe=async o=>{if(o.applicationServerKey.length!==65)throw Error('key');return sub={endpoint:'https://web.push.apple.com/PHONE',toJSON:()=>({endpoint:'https://web.push.apple.com/PHONE',keys:{p256dh:'k',auth:'a'}}),unsubscribe:async()=>{sub=null}}}});
+const n=await c.newPage();n.on('pageerror',e=>errs.push(e.message));await n.goto(`http://localhost:${PORT}/`);const dev=async()=>(await db.query('select member from push_devices')).rows.map(r=>r.member).join();
+await login(n,'person-two@example.com');await n.waitForSelector('#app:not([hidden])');await n.waitForTimeout(1200);ok('requests come before the offer',await n.isVisible('#notice')&&await n.isHidden('#ask'));
+await as(U.b,`select respond_entry($1,false)`,[id]);await poke(n);await n.waitForSelector('#ask:not([hidden])');ok('nothing saved before asking',await dev()==='');await n.screenshot({path:'shots/n1.png'});
+await n.tap('#ask');await n.waitForSelector('#ask',{state:'hidden'});await n.waitForTimeout(300);ok('turning on saves the phone',await dev()===U.b,await n.textContent('#toast'));
+await n.tap('#me');await n.waitForTimeout(500);await n.screenshot({path:'shots/n2.png'});await n.tap('#bell');await n.waitForTimeout(700);ok('turning off removes it',await dev()==='');
+await n.reload();await n.waitForSelector('#app:not([hidden])');await n.waitForTimeout(700);ok('off stays off',await dev()==='');
+await n.tap('#me');await n.waitForTimeout(500);await n.tap('#bell');await n.waitForTimeout(700);ok('back on',await dev()===U.b);
+const w=await c.newCDPSession(n);let reg='';w.on('ServiceWorker.workerRegistrationUpdated',e=>e.registrations.forEach(x=>reg=x.registrationId));await w.send('ServiceWorker.enable');await n.waitForTimeout(300);
+await w.send('ServiceWorker.deliverPushMessage',{origin:`http://localhost:${PORT}`,registrationId:reg,data:JSON.stringify({title:'New debt request: +$45.00',body:'Alex: Concert ticket',tag:'t'})});await n.waitForTimeout(500);
+const seen=await n.evaluate(async()=>(await(await navigator.serviceWorker.ready).getNotifications()).map(x=>x.title+' / '+x.body));ok('notification shown',seen.join()==='New debt request: +$45.00 / Alex: Concert ticket',seen.join());
+await n.evaluate(()=>{navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:'confirm'}))});ok('tap lands on Confirm',await n.isVisible('#confirm'));
+await n.goto('about:blank');await n.goto(`http://localhost:${PORT}/#confirm`);await n.waitForSelector('#confirm:not([hidden])');ok('cold start lands on Confirm',true);
+await go(n,'home');await n.tap('#me');await n.waitForTimeout(500);await n.tap('#out');await n.waitForSelector('#gate:not([hidden])');ok('signing out stops notifications',await dev()==='');
+await as(U.a,`select submit_entry($1,'payment',95321,'all')`,[id.replace(/4$/,'6')]);}
+ok('stranger reads 0 rows',(await as(U.x,'select * from entries')).length===0);await no('cancel other\'s',U.b,`select cancel_entry($1)`,[id.replace(/4$/,'6')]);await no('negative',U.a,`select submit_entry(gen_random_uuid(),'charge',-5,'x')`);
+const id2=id.replace(/4$/,'5');await as(U.a,`select submit_entry($1,'payment',5,'x')`,[id2]);await as(U.b,`select respond_entry($1,true)`,[id.replace(/4$/,'6')]);await no('double accept',U.b,`select respond_entry($1,true)`,[id.replace(/4$/,'6')]);await no('accept past zero',U.b,`select respond_entry($1,true)`,[id2]);
 }else{
 // demo look
 const c=await br.newContext({viewport:{width:390,height:844}});const d=await c.newPage();d.on('pageerror',e=>errs.push(e.message));await d.route('**/config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.TALLY_CONFIG={}'}));await d.goto(`http://localhost:${PORT}/`);await d.waitForTimeout(1500);

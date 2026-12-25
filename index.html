@@ -199,6 +199,7 @@ h1{background:linear-gradient(118deg,#d2d2d7,#fff 30%,#a9a9b0 60%,#f4f4f6);-webk
         <p class="paid dim num" id="paid"></p>
       </div></div>
       <button class="main" id="start" hidden>Set starting debt</button>
+      <button class="notice" id="ask" hidden><span>Get a notification when a request comes in</span><span>Turn on</span></button>
       <button class="notice" id="notice" hidden><span id="noticetext"></span><span>Review</span></button>
     </section>
 
@@ -304,9 +305,41 @@ function liveStore(sb) {
     },
     async enter(email, password) { await run(sb.auth.signInWithPassword({ email, password })); },
     async newPassword(password) { await run(sb.auth.updateUser({ password })); },
-    async leave() { await sb.auth.signOut({ scope: 'local' }); }
+    saveDevice: d => run(sb.rpc('save_device', { p_endpoint: d.endpoint, p_p256dh: d.keys.p256dh, p_auth: d.keys.auth })),
+    dropDevice: endpoint => run(sb.rpc('drop_device', { p_endpoint: endpoint })),
+    async leave() { await push.off().catch(() => {}); await sb.auth.signOut({ scope: 'local' }); }
   };
 }
+
+/* ---------- Notifications: this phone signs up, the server sends ---------- */
+const push = {
+  can: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+  reg: null,
+  muted: () => localStorage.getItem('muted') === '1',
+  live: () => push.can && !store.demo && !!window.TALLY_CONFIG?.pushKey,
+  isOn: () => push.live() && Notification.permission === 'granted' && !push.muted(),
+  async start() {                                // on every open: renew a sign-up the phone may have dropped
+    if (!push.can) return;
+    push.reg = await navigator.serviceWorker.register('sw.js');
+    if (push.isOn()) await push.join();
+  },
+  async join() {
+    const reg = await navigator.serviceWorker.ready;
+    const key = Uint8Array.from(atob(window.TALLY_CONFIG.pushKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await store.saveDevice(sub.toJSON());
+  },
+  async on() {                                   // must run straight from a tap, or the iPhone won't ask
+    const answer = await Notification.requestPermission();
+    if (answer !== 'granted') return toast(answer === 'denied' ? 'Turn them on in iPhone Settings > Notifications' : 'Notifications are still off');
+    localStorage.removeItem('muted');
+    try { await push.join(); toast('Notifications are on'); } catch (e) { localStorage.setItem('muted', '1'); toast('Couldn’t turn them on. Try again.'); console.error(e); }
+  },
+  async off() {
+    const sub = await push.reg?.pushManager.getSubscription(); if (!sub) return;
+    await store.dropDevice(sub.endpoint).finally(() => sub.unsubscribe());
+  }
+};
 
 /* ---------- State and drawing ---------- */
 let store, S = null, seen = '', shown = 0, kind = 'payment', busy = false, starting = false, attached = null, draftId = uuid();
@@ -323,14 +356,14 @@ async function refresh() {
   if (!s) return gate('Sign in to see the balance.');
   S = s;
   if (!mine()) return gate('This account isn’t on the ledger. Run 2-people.sql with this email.', 'out');
-  $('gate').hidden = true; $('app').hidden = false;
+  $('gate').hidden = true; $('app').hidden = false; signedIn();
   const key = JSON.stringify(s);
   if (key !== seen) { seen = key; draw(); }
 }
 const quiet = () => refresh().catch(() => {});  // background refresh keeps the last good screen
 
 function gate(msg, mode) {
-  seen = ''; $('app').hidden = true; $('gate').hidden = false; $('gatemsg').textContent = msg;
+  seen = ''; begun = null; $('app').hidden = true; $('gate').hidden = false; $('gatemsg').textContent = msg;
   $('creds').hidden = !!mode; $('retry').hidden = mode !== 'retry'; $('leave').hidden = mode !== 'out';
 }
 
@@ -371,6 +404,8 @@ function draw() {
   const pend = S.rows.filter(e => e.status === 'pending').sort((a, b) => a.created_at < b.created_at ? 1 : -1);
   const inc = pend.filter(e => e.created_by !== S.me), out = pend.filter(e => e.created_by === S.me);
   $('badge').hidden = $('notice').hidden = !inc.length;
+  $('ask').hidden = inc.length > 0 || !$('start').hidden || !push.live() || Notification.permission !== 'default';
+  if (inc.length) navigator.setAppBadge?.(inc.length)?.catch(() => {}); else navigator.clearAppBadge?.()?.catch(() => {});
   $('badge').textContent = inc.length;
   if (inc.length) $('noticetext').textContent = inc.length > 1 ? `${inc.length} waiting for you` : `${o} submitted ${usd(inc[0].amount_cents)}`;
 
@@ -424,6 +459,7 @@ function tab(id) {
 }
 $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) b.hasAttribute('aria-current') ? $(b.dataset.tab).scrollTo({ top: 0, behavior: 'smooth' }) : tab(b.dataset.tab); };
 $('notice').onclick = () => tab('confirm');
+$('ask').onclick = async () => { await push.on(); draw(); };
 
 function clean(s) {
   s = s.replace(/[^\d.,]/g, '');
@@ -610,8 +646,13 @@ $('history').onclick = ev => {
   open(`<div class="slip"><p class="dim">${no ? 'Declined' : 'Receipt ' + e.receipt_no}</p><p class="big num ${no ? 'dim' : tone(e)}">${signed(e)}</p></div><dl>${line('For', e.note)}${line('Type', e.kind === 'charge' ? 'Added debt' : 'Payoff')}${!no && e.created_by === e.resolved_by ? line('Set by', nameOf(e.created_by)) + line('Set', full(e.resolved_at)) : line('Submitted by', nameOf(e.created_by)) + line('Submitted', full(e.created_at)) + line(no ? 'Declined by' : 'Accepted by', nameOf(e.resolved_by)) + line(no ? 'Declined' : 'Accepted', full(e.resolved_at))}${no ? '' : line('Debt after', usd(e.balance_after))}</dl>${e.receipt ? `<h2 style="margin-top:0">${esc(count(e.receipt))}</h2><div style="margin-bottom:22px">${lines(e.receipt)}</div>` : ''}<button class="alt" data-shut>Done</button>`);
 };
 $('me').onclick = () => {
-  open(`<div class="slip"><p style="font-size:22px;font-weight:600">${esc(mine().name)}</p><p class="dim">Sharing with ${esc(other().name)}</p></div><button class="main" id="out" style="margin:0 0 10px">${store.demo ? `Switch to ${esc(other().name)}` : 'Sign out'}</button>${store.demo ? '' : '<button class="alt" id="chpw" style="margin-bottom:10px">Change password</button>'}<button class="alt" data-shut>Done</button>`);
+  open(`<div class="slip"><p style="font-size:22px;font-weight:600">${esc(mine().name)}</p><p class="dim">Sharing with ${esc(other().name)}</p></div><button class="main" id="out" style="margin:0 0 10px">${store.demo ? `Switch to ${esc(other().name)}` : 'Sign out'}</button>${store.demo ? '' : `${push.live() ? `<button class="alt" id="bell" style="margin-bottom:10px">Turn ${push.isOn() ? 'off' : 'on'} notifications</button>` : ''}<button class="alt" id="chpw" style="margin-bottom:10px">Change password</button>`}<button class="alt" data-shut>Done</button>`);
   $('out').onclick = async () => { shut(); await store.leave(); tab('home'); quiet(); };
+  if ($('bell')) $('bell').onclick = async () => {
+    if (!push.isOn()) await push.on();
+    else { localStorage.setItem('muted', '1'); await push.off().catch(() => {}); toast('Notifications are off'); }
+    shut(); draw();
+  };
   if ($('chpw')) $('chpw').onclick = passwordForm;
 };
 function passwordForm() {
@@ -635,6 +676,14 @@ $('gate').onsubmit = async e => {
   $('signin').disabled = false;
 };
 $('leave').onclick = async () => { await store.leave(); quiet(); };
+// Runs once someone is signed in. A tapped notification opens the Confirm tab.
+let begun = null;
+function signedIn() {
+  if (store.demo || begun === S.me) return; begun = S.me;
+  push.start().catch(e => console.error(e));
+  if (location.hash === '#confirm') { history.replaceState(null, '', location.pathname); tab('confirm'); }
+}
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'confirm') { if (S) { closeScan(); tab('confirm'); } quiet(); } });
 const first = () => refresh().catch(e => gate(e.message, 'retry'));
 $('retry').onclick = first;
 
