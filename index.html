@@ -154,6 +154,9 @@ dt{color:var(--dim);flex:none}dd{margin:0;text-align:right;overflow-wrap:anywher
 /* Installed on an iPhone, 100% stops short of the real bottom by the status bar's height; 100vh doesn't. */
 @media(display-mode:standalone){html,body{height:100vh}dialog{bottom:calc(100% - 100vh)}}
 
+/* Scrolled content passes behind the clock, not through it. */
+#app::before{content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:var(--top);background:#000;pointer-events:none}
+
 /* Silver: a lit edge on every surface, polished type, and a glint that passes once */
 .card,.list,.notice,.chip,.me,.alt,.field input{border:1px solid transparent;background:linear-gradient(var(--face,var(--card)),var(--face,var(--card))) padding-box,var(--rim) border-box}
 .me,.alt{--face:var(--fill)}
@@ -536,8 +539,8 @@ function work() {
 }
 function sums() {
   if (scan.added) scan.total = Math.max(0, scan.items.reduce((t, i) => t + i.cents, 0) + scan.tax + scan.other);
-  const w = work(), all = scan.items.reduce((t, i) => t + i.cents, 0) + scan.tax + scan.other;
-  $('sum').innerHTML = `<div><span>${w.list.length} item${w.list.length === 1 ? '' : 's'}</span><span>${usd(w.sub)}</span></div>${scan.note && !scan.tax ? '' : `<div><span>Tax</span><span>${usd(w.tax)}</span></div>`}${w.other ? `<div><span>${extra(scan)}</span><span>${usd(w.other)}</span></div>` : ''}<div class="t"><span>Total</span><span>${usd(w.total)}</span></div><button class="main" type="button" id="use" ${w.total > 0 ? '' : 'disabled'}>Use ${usd(w.total)}</button>`;
+  const w = work(), gap = scan.whole && scan.items.length ? w.other - scan.other : 0, fees = w.other - gap, all = scan.items.reduce((t, i) => t + i.cents, 0) + scan.tax + scan.other;
+  $('sum').innerHTML = `<div><span>${w.list.length} item${w.list.length === 1 ? '' : 's'}</span><span>${usd(w.sub)}</span></div>${scan.note && !scan.tax ? '' : `<div><span>Tax</span><span>${usd(w.tax)}</span></div>`}${fees ? `<div><span>${extra(scan)}</span><span>${usd(fees)}</span></div>` : ''}${gap ? `<div><span>Not matched to an item</span><span>${usd(gap)}</span></div>` : ''}<div class="t"><span>Total</span><span>${usd(w.total)}</span></div><button class="main" type="button" id="use" ${w.total > 0 ? '' : 'disabled'}>Use ${usd(w.total)}</button>`;
   $('off').hidden = !scan.items.length || all === scan.total;
   $('off').textContent = `These lines add up to ${usd(all)}, but the total says ${usd(scan.total)}. Check the prices against the original.`;
   $('whole').checked = scan.whole;
