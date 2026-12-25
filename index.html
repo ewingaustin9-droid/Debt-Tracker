@@ -299,6 +299,7 @@ function liveStore(sb) {
       return data;
     },
     async enter(email, password) { await run(sb.auth.signInWithPassword({ email, password })); },
+    async newPassword(password) { await run(sb.auth.updateUser({ password })); },
     async leave() { await sb.auth.signOut({ scope: 'local' }); }
   };
 }
@@ -588,9 +589,21 @@ $('history').onclick = ev => {
   open(`<div class="slip"><p class="dim">${no ? 'Declined' : 'Receipt ' + e.receipt_no}</p><p class="big num">${signed(e)}</p></div><dl>${line('For', e.note)}${line('Type', e.kind === 'charge' ? 'Added debt' : 'Payoff')}${line('Submitted by', nameOf(e.created_by))}${line('Submitted', full(e.created_at))}${line(no ? 'Declined by' : 'Accepted by', nameOf(e.resolved_by))}${line(no ? 'Declined' : 'Accepted', full(e.resolved_at))}${no ? '' : line('Debt after', usd(e.balance_after))}</dl>${e.receipt ? `<h2 style="margin-top:0">${esc(count(e.receipt))}</h2><div style="margin-bottom:22px">${lines(e.receipt)}</div>` : ''}<button class="alt" data-shut>Done</button>`);
 };
 $('me').onclick = () => {
-  open(`<div class="slip"><p style="font-size:22px;font-weight:600">${esc(mine().name)}</p><p class="dim">Sharing with ${esc(other().name)}</p></div><button class="main" id="out" style="margin:0 0 10px">${store.demo ? `Switch to ${esc(other().name)}` : 'Sign out'}</button><button class="alt" data-shut>Done</button>`);
+  open(`<div class="slip"><p style="font-size:22px;font-weight:600">${esc(mine().name)}</p><p class="dim">Sharing with ${esc(other().name)}</p></div><button class="main" id="out" style="margin:0 0 10px">${store.demo ? `Switch to ${esc(other().name)}` : 'Sign out'}</button>${store.demo ? '' : '<button class="alt" id="chpw" style="margin-bottom:10px">Change password</button>'}<button class="alt" data-shut>Done</button>`);
   $('out').onclick = async () => { shut(); await store.leave(); tab('home'); quiet(); };
+  if ($('chpw')) $('chpw').onclick = passwordForm;
 };
+function passwordForm() {
+  $('sheetbody').innerHTML = `<form id="pwform"><p style="font-size:22px;font-weight:600">Change password</p><input type="email" autocomplete="username" hidden><label class="field"><input id="newpw" type="password" autocomplete="new-password" minlength="8" placeholder="New password, 8 or more characters" aria-label="New password" required></label><label class="field"><input id="newpw2" type="password" autocomplete="new-password" placeholder="Type it again" aria-label="Type the new password again" required></label><p class="err" id="pwerr" role="alert"></p><button class="main" id="pwsave" style="margin:6px 0 10px">Save password</button><button class="alt" type="button" data-shut>Cancel</button></form>`;
+  $('newpw').focus();
+  $('pwform').onsubmit = async e => {
+    e.preventDefault(); const p = $('newpw').value;
+    if (p !== $('newpw2').value) return $('pwerr').textContent = 'The two passwords don’t match.';
+    $('pwsave').disabled = true; $('pwerr').textContent = '';
+    try { await store.newPassword(p); shut(); toast('Password changed'); }
+    catch (x) { $('pwerr').textContent = x.message; $('pwsave').disabled = false; }
+  };
+}
 
 /* ---------- Start ---------- */
 $('gate').onsubmit = async e => {

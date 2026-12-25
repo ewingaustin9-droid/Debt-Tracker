@@ -13,7 +13,7 @@ await db.exec(fs.readFileSync(A+'1-schema.sql','utf8'));
 await db.exec(fs.readFileSync(A+'2-people.sql','utf8').replace('NAME ONE','Dana').replace('NAME TWO','Alex'));
 const as=(uid,q,p=[])=>db.transaction(async t=>{await t.query(`select set_config('app.uid',$1,true)`,[uid||'']);await t.exec(`set local role ${uid?'authenticated':'anon'}`);return (await t.query(q,p)).rows});
 const no=async(n,uid,q,p)=>{try{const r=await as(uid,q,p);ok(n,false,JSON.stringify(r))}catch(e){ok(n,true,'-> '+e.message)}};
-const imgs=[],R={readable:true,store:'Target <i>',items:[{name:'Milk',price:3.49,taxable:false},{name:'Lamp <b>',price:40,taxable:true},{name:'Towels',price:20,taxable:true}],tax:4.95,other:0,total:68.44};const reads=[[200,R],[200,{...R,total:70}],[200,{readable:false,items:[],total:0}],[200,{readable:true,kind:'note',store:'What I owe',items:[{name:'Concert tickets',price:120,taxable:true},{name:'Gas',price:45.5,taxable:true},{name:'Rent help',price:600,taxable:true}],tax:0,other:-200,total:565.5}],[200,{readable:true,kind:'note',store:'',items:[{name:'Pizza',price:18,taxable:true},{name:'Uber',price:22.25,taxable:true}],tax:0,other:0,total:0}],[500,{error:'Receipt reading isn’t set up yet.'}]];
+let newPw='';const imgs=[],R={readable:true,store:'Target <i>',items:[{name:'Milk',price:3.49,taxable:false},{name:'Lamp <b>',price:40,taxable:true},{name:'Towels',price:20,taxable:true}],tax:4.95,other:0,total:68.44};const reads=[[200,R],[200,{...R,total:70}],[200,{readable:false,items:[],total:0}],[200,{readable:true,kind:'note',store:'What I owe',items:[{name:'Concert tickets',price:120,taxable:true},{name:'Gas',price:45.5,taxable:true},{name:'Rent help',price:600,taxable:true}],tax:0,other:-200,total:565.5}],[200,{readable:true,kind:'note',store:'',items:[{name:'Pizza',price:18,taxable:true},{name:'Uber',price:22.25,taxable:true}],tax:0,other:0,total:0}],[500,{error:'Receipt reading isn’t set up yet.'}]];
 // server
 const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','content-type':'application/json'};
 http.createServer(async(q,r)=>{const u=new URL(q.url,'http://x');let b='';for await(const c of q)b+=c;
@@ -22,6 +22,7 @@ http.createServer(async(q,r)=>{const u=new URL(q.url,'http://x');let b='';for aw
  if(u.pathname==='/config.js'){r.writeHead(200,{'content-type':'text/javascript'});return r.end(`window.TALLY_CONFIG={supabaseUrl:"http://localhost:${PORT}",supabaseKey:"k"}`)}
  if(u.pathname.startsWith('/auth/v1/token')){const e=JSON.parse(b);const id={'person-one@example.com':U.a,'person-two@example.com':U.b,'x@example.com':U.x}[e.email];if(!id||e.password!=='pw')return send(400,{error_code:'invalid_credentials',msg:'Invalid login credentials'});
   const j=o=>Buffer.from(JSON.stringify(o)).toString('base64url');const exp=Math.floor(Date.now()/1e3)+9999;return send(200,{access_token:`${j({alg:'HS256'})}.${j({sub:id,exp})}.${j('s')}`,token_type:'bearer',expires_in:9999,expires_at:exp,refresh_token:'r',user:{id,email:e.email}})}
+ if(u.pathname==='/auth/v1/user'&&q.method==='PUT'){newPw=JSON.parse(b).password;return send(200,{id:U.a,email:'person-one@example.com'})}
  if(u.pathname.startsWith('/auth'))return send(200,{});
  const tok=(q.headers.authorization||'').split('.')[1];let uid;try{uid=JSON.parse(Buffer.from(tok,'base64url')).sub}catch{}
  if(u.pathname==='/functions/v1/read-receipt'){imgs.push(JSON.parse(b).image.slice(0,4));return send(...reads.shift())}
@@ -81,6 +82,7 @@ for(const n of['not set up'])await bad2(n);
 await no('receipt must add up',U.a,`select submit_entry(gen_random_uuid(),'payment',500,'x','{"items":[{"name":"a","cents":1}],"tax":0,"other":0}')`);
 const m=await br.newPage({viewport:{width:1990,height:850}});await m.setContent('<body style="margin:0;background:#444;display:flex;gap:8px">'+[1,2,3,4,5].map(i=>`<img src="data:image/png;base64,${fs.readFileSync('shots/'+['','p1','n1','n2','n3','p3'][i]+'.png','base64')}">`).join(''));await m.screenshot({path:'shots/all.png'});
 
+await go(a,'home');await a.tap('#me');await a.waitForTimeout(500);await a.tap('#chpw');await a.fill('#newpw','longenough1');await a.fill('#newpw2','different');await a.tap('#pwsave');ok('password mismatch',(await a.textContent('#pwerr')).includes('match')&&!newPw);await a.screenshot({path:'shots/pw.png'});await a.fill('#newpw2','longenough1');await a.tap('#pwsave');await a.waitForTimeout(700);ok('password changed',newPw==='longenough1'&&!await a.evaluate(()=>sheet.open));
 // cheating
 const id='44444444-4444-4444-8444-444444444444';
 await as(U.a,`select submit_entry($1,'payment',95321,'all')`,[id]);await as(U.a,`select submit_entry($1,'payment',95321,'all')`,[id]);
