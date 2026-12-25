@@ -1,0 +1,7 @@
+node_modules/
+tests/shots/
+.env
+.env.*
+.vercel/
+*.zip
+.DS_Store
