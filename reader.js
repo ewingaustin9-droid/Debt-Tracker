@@ -78,7 +78,7 @@ function amount(line, loose) {
   if (loose === 'bare' && (m = /^(.*[a-z].*?)[\s:=-]+(\d{1,5})$/i.exec(line)) && !/\bx$/i.test(m[1])) return { value: +m[2], minus: false, at: m[1].length, end: line.length };
   return null;
 }
-const name = s => s.replace(/^[\s\W_]*(?:[oOQ0©®°e]\s+)?(?:\d{5,}\s+)?/, '').replace(/^\d{1,2}[.)]\s+/, '').replace(/\s*\b\d{6,}\b.*$/, '').replace(/[\s.:=_~|$§*-]+$/, '').trim();
+const name = s => s.replace(/^[\s\W_]*(?:(?:[oOQ0©®°]{1,2}|e)\s+)*(?:\d{5,}\s+)?/, '').replace(/^\d{1,2}[.)]\s+/, '').replace(/\s*\b\d{6,}\b.*$/, '').replace(/[\s.:=_~|$§*-]+$/, '').trim();
 
 function understand(lines) {
   lines = lines.map(l => l.replace(/[“”"`]/g, '').replace(/(^|\s)\|(?=\s|$)/g, '$1I').replace(/\s+/g, ' ').trim()).filter(l => l.length > 1);

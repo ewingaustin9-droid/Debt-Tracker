@@ -29,7 +29,7 @@ await Promise.all(Object.entries(cases).filter(([n]) => !only || n.includes(only
   const f = `shots/scan-${n.replace(/\W+/g, '-')}.jpg`; await d.screenshot({ path: f, fullPage: true, type: 'jpeg', quality: 80 }); await d.close();
   const p = await b.newPage(); await p.goto(`http://localhost:${PORT}/`);
   const t = Date.now(), got = await p.evaluate(async s => { const r = await readPicture(await (await fetch(s)).blob()); return { ...r, lines: lastScan }; }, '/tests/' + f); await p.close();
-  const errs = Object.entries(want).filter(([k, v]) => k === 'items' ? got.items.length !== v.length || v.some(([a, c], i) => !got.items[i].name.toLowerCase().includes(a.toLowerCase()) || got.items[i].price !== c) : k === 'taxed' ? v.some((x, i) => got.items[i]?.taxable !== x) : got[k] !== v).map(e => e[0]);
+  const errs = Object.entries(want).filter(([k, v]) => k === 'items' ? got.items.length !== v.length || v.some(([a, c], i) => !got.items[i].name.toLowerCase().includes(a.toLowerCase()) || /^o+ /i.test(got.items[i].name) || got.items[i].price !== c) : k === 'taxed' ? v.some((x, i) => got.items[i]?.taxable !== x) : got[k] !== v).map(e => e[0]);
   if (errs.length) bad++;
   console.log(errs.length ? 'FAIL' : 'PASS', n, `${((Date.now() - t) / 1000).toFixed(1)}s`, errs.length ? errs + '\n' + JSON.stringify(got, null, 1) : '');
 }));
