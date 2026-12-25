@@ -58,10 +58,13 @@ Deno.serve(async (req: Request) => {
     });
     if (!member.ok || (await member.json()) !== true) return reply(403, { error: "This account is not on the ledger." });
 
+    const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!apiKey) return reply(503, { error: "Scanning isn’t set up yet. Type the amount instead." });
+
     const { image } = await req.json();
     if (typeof image !== "string" || !image || image.length > 6_000_000) return reply(400, { error: "That photo is too large." });
 
-    const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
+    const client = new Anthropic({ apiKey });
     const message = await client.beta.messages.create({
       model: "claude-opus-5-6",
       max_tokens: 16000,
@@ -82,7 +85,7 @@ Deno.serve(async (req: Request) => {
   } catch (e) {
     console.error(e);
     if (e instanceof Anthropic.RateLimitError) return reply(429, { error: "Too many scans right now. Try again in a minute." });
-    if (e instanceof Anthropic.AuthenticationError) return reply(500, { error: "Receipt reading isn’t set up yet." });
+    if (e instanceof Anthropic.AuthenticationError) return reply(500, { error: "The scanner’s API key isn’t working." });
     return reply(500, { error: "Couldn’t read that picture. Try again." });
   }
 });

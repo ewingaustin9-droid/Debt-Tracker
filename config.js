@@ -1,7 +1,7 @@
-// Paste these from Supabase: Project Settings > API keys.
-// Use the publishable (anon) key. Never put the secret / service_role key here.
-// While these are empty the app runs as a demo with sample data.
+// From Supabase: Project Settings > API keys. The publishable key is meant to be public;
+// the database rules decide who can see or change anything. Never put the secret / service_role key here.
+// If these are empty the app runs as a demo with sample data.
 window.TALLY_CONFIG = {
-  supabaseUrl: "",
-  supabaseKey: ""
+  supabaseUrl: "https://ujkdwnkjesezxybgdout.supabase.co",
+  supabaseKey: "sb_publishable_G0d-4fyxYT0oOl30b7DY3Q_889-ojqM"
 };
