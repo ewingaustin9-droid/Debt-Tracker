@@ -377,7 +377,8 @@ let store, S = null, seen = '', shown = 0, kind = 'payment', busy = false, start
 const other = () => S.people.find(p => p.id !== S.me) || { name: 'the other person' };
 const mine = () => S.people.find(p => p.id === S.me);
 const nameOf = id => id === S.me ? 'You' : S.people.find(p => p.id === id)?.name || '';
-const tone = e => e.kind === 'charge' ? 'owe' : 'clear';  // red adds debt, green pays it down
+// Red adds debt and green pays it down for the person who owes; the other way round for the person who is owed.
+const tone = e => (e.kind === 'charge') === (mine().role === 'debtor') ? 'owe' : 'clear';
 const signed = e => (e.kind === 'charge' ? '+' : '−') + usd(e.amount_cents);
 
 let gen = 0;
