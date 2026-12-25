@@ -1,6 +1,6 @@
 -- Debt-B-Gone: one shared debt between exactly two people.
 -- Run once in the Supabase SQL editor.
--- Clients can only read. Every change goes through the three functions below.
+-- Clients can only read. Every change goes through the functions below.
 
 create table public.members (
   id   uuid primary key references auth.users(id),
@@ -79,6 +79,22 @@ begin
   where id = p_id;
 end $$;
 
+-- The person who is owed sets the starting debt. It counts at once, and only works before the first receipt.
+create function public.set_starting_debt(p_id uuid, p_amount_cents bigint)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.members where id = auth.uid() and role = 'creditor') then
+    raise exception 'Only the person who is owed can set the starting debt.';
+  end if;
+  perform pg_advisory_xact_lock(74114);  -- same lock as respond_entry
+  if exists (select 1 from public.entries where id = p_id and created_by = auth.uid()) then return; end if;  -- a retry
+  if exists (select 1 from public.entries where status = 'confirmed') then
+    raise exception 'The starting debt is already set.';
+  end if;
+  insert into public.entries (id, kind, amount_cents, note, status, created_by, resolved_by, resolved_at, receipt_no, balance_after)
+  values (p_id, 'charge', p_amount_cents, 'Starting debt', 'confirmed', auth.uid(), auth.uid(), now(), 1, p_amount_cents);
+end $$;
+
 create function public.cancel_entry(p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
@@ -96,9 +112,9 @@ revoke all on public.members, public.entries from anon, authenticated;
 grant select on public.members, public.entries to authenticated;
 revoke execute on function public.is_member(), public.current_balance(),
   public.submit_entry(uuid, text, bigint, text, jsonb), public.respond_entry(uuid, boolean),
-  public.cancel_entry(uuid) from public, anon, authenticated;
+  public.cancel_entry(uuid), public.set_starting_debt(uuid, bigint) from public, anon, authenticated;
 grant execute on function public.is_member(),
   public.submit_entry(uuid, text, bigint, text, jsonb), public.respond_entry(uuid, boolean),
-  public.cancel_entry(uuid) to authenticated;
+  public.cancel_entry(uuid), public.set_starting_debt(uuid, bigint) to authenticated;
 
 alter publication supabase_realtime add table public.entries;  -- live updates

@@ -45,7 +45,13 @@ await a.waitForSelector('#app:not([hidden])');await b.waitForSelector('#app:not(
 await x.waitForSelector('#leave:not([hidden])');ok('stranger sees nothing',await x.isHidden('#app'));
 ok('empty',(await a.textContent('#who'))==='No debt yet');
 const sub=async(p,k,amt,n)=>{await go(p,'confirm');await p.click(`[data-kind=${k}]`);await p.fill('#amount',amt);await p.fill('#note',n);await p.click('#submit')};
-await sub(b,'charge','1,250.50','Laptop <b>x</b>');await b.waitForSelector('[data-act=cancel]');
+await no('debtor cannot set the start',U.a,`select set_starting_debt(gen_random_uuid(),5)`);await no('stranger cannot set the start',U.x,`select set_starting_debt(gen_random_uuid(),5)`);await no('anon cannot set the start',null,`select set_starting_debt(gen_random_uuid(),5)`);await no('zero start',U.b,`select set_starting_debt(gen_random_uuid(),0)`);
+ok('debtor told who sets it',await a.isHidden('#start')&&(await a.textContent('#paid')).includes('sets the starting debt'),await a.textContent('#paid'));await a.waitForTimeout(900);await a.screenshot({path:'shots/s0.png'});
+await b.waitForTimeout(900);await b.screenshot({path:'shots/s1.png'});await b.tap('#start');await b.waitForTimeout(500);for(const k of['1','0','0','0'])await b.tap(`[data-key="${k}"]`);await b.waitForTimeout(300);ok('start form is one number',await b.isHidden('#note')&&await b.isHidden('#seg')&&await b.isHidden('#snap'));await b.screenshot({path:'shots/s2.png'});
+await b.tap('#unstart');await b.waitForTimeout(400);await go(b,'confirm');ok('leaving resets the form',await b.isVisible('#note')&&await b.inputValue('#amount')==='');await go(b,'home');
+await b.tap('#start');await b.fill('#amount','1000');await b.tap('[data-key=ok]');await b.waitForTimeout(400);await b.tap('#submit');await b.waitForFunction(()=>document.querySelector('#total').textContent==='$1,000.00');ok('start counts at once',await b.isVisible('#home')&&await b.isHidden('#start'));
+await no('start only once',U.b,`select set_starting_debt(gen_random_uuid(),5)`);await poke(a);await a.waitForFunction(()=>document.querySelector('#total').textContent==='$1,000.00');ok('debtor sees the start',true);
+await sub(b,'charge','250.50','Laptop <b>x</b>');await b.waitForSelector('[data-act=cancel]');
 await poke(a);await a.waitForSelector('#notice:not([hidden])');ok('notice',true,await a.textContent('#noticetext'));
 await a.click('#notice');await a.click('[data-act=accept]');await go(a,'home');await a.waitForTimeout(1300);
 ok('charge',await a.textContent('#total')==='$1,250.50',await a.textContent('#who'));
@@ -55,7 +61,7 @@ ok('pending does not change total',await a.evaluate(()=>document.querySelector('
 await poke(b);await b.click('[data-act=accept]');await go(b,'home');await b.waitForTimeout(1300);ok('payoff',await b.textContent('#total')==='$1,000.00',await b.textContent('#who'));
 await sub(a,'payment','5','oops');await a.waitForSelector('[data-act=cancel]');await a.click('[data-act=cancel]');await a.waitForSelector('[data-act=cancel]',{state:'detached'});ok('cancel',true);
 await sub(a,'payment','7','nope');await a.waitForSelector('[data-act=cancel]');await go(b,'confirm');await poke(b);await b.click('[data-act=decline]');await b.waitForTimeout(500);await poke(a);await go(a,'receipts');await a.waitForSelector('.row.off');
-ok('receipts',await a.locator('.row').count()===3);const col=n=>a.locator('.row .num:not(small)').nth(n).evaluate(e=>getComputedStyle(e).color);ok('declined grey, payoff green, debt red',await col(0)==='rgb(152, 152, 159)'&&await col(1)==='rgb(48, 209, 88)'&&await col(2)==='rgb(255, 105, 97)');await a.locator('.row').nth(1).click();await a.waitForTimeout(600);ok('sheet',(await a.textContent('#sheet')).includes('$1,000.00'));
+ok('receipts',await a.locator('.row').count()===4);const col=n=>a.locator('.row .num:not(small)').nth(n).evaluate(e=>getComputedStyle(e).color);ok('declined grey, payoff green, debt red',await col(0)==='rgb(152, 152, 159)'&&await col(1)==='rgb(48, 209, 88)'&&await col(2)==='rgb(255, 105, 97)');await a.locator('.row').nth(1).click();await a.waitForTimeout(600);ok('sheet',(await a.textContent('#sheet')).includes('$1,000.00'));
 const bx=await a.locator('#grab').boundingBox();await a.mouse.move(200,bx.y+10);await a.mouse.down();await a.mouse.move(200,bx.y+160,{steps:4});await a.mouse.up();await a.waitForTimeout(600);ok('drag closes sheet',!await a.evaluate(()=>sheet.open));
 await a.reload();await a.waitForSelector('#app:not([hidden])');ok('stays signed in',true);
 // keypad + scan

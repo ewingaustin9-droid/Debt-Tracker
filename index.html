@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{color-scheme:dark;--ink:#fff;--dim:#98989f;--line:#2a2a2d;--card:#141416;--fill:#232326;--red:#ff6961;--green:#30d158;--brush:repeating-linear-gradient(118deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,.014) 1px 2px,transparent 2px 4px);--metal:linear-gradient(118deg,#cfcfd3 0%,#f4f4f5 38%,#dcdcdf 62%,#efeff1 82%,#cbcbcf 100%);--spring:cubic-bezier(.32,.72,0,1);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:dark;--ink:#fff;--dim:#98989f;--line:#2a2a2d;--card:#141416;--fill:#232326;--red:#ff6961;--green:#30d158;--brush:repeating-linear-gradient(118deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,.014) 1px 2px,transparent 2px 4px);--metal:linear-gradient(118deg,#cfcfd3 0%,#f4f4f5 38%,#dcdcdf 62%,#efeff1 82%,#cbcbcf 100%);--rim:linear-gradient(128deg,#8d8d94 0%,#3a3a3e 22%,#242427 50%,#38383c 76%,#a0a0a7 100%);--spring:cubic-bezier(.32,.72,0,1);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:#000;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -33,7 +33,7 @@ p{margin:0}
 .num{font-variant-numeric:tabular-nums}
 
 #app{overflow:clip;height:100%;max-width:520px;margin:auto;position:relative}
-.view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--top) + 20px) max(20px,env(safe-area-inset-right,0px)) calc(var(--bot) + 116px) max(20px,env(safe-area-inset-left,0px));animation:in .35s var(--spring)}
+.view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--top) + 20px) max(20px,env(safe-area-inset-right,0px)) calc(var(--bot) + 96px) max(20px,env(safe-area-inset-left,0px));animation:in .35s var(--spring)}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 .head{display:flex;justify-content:space-between;align-items:center;min-height:44px}
 .me{width:44px;height:44px;border-radius:50%;background:var(--fill);font-weight:600}
@@ -127,7 +127,7 @@ details{margin-top:12px;font-size:15px}summary{cursor:pointer;min-height:32px;di
 .none{text-align:center;padding:22vh 20px 0;color:var(--dim)}
 .none b{display:block;color:#fff;font-size:20px;font-weight:600;margin-bottom:4px}
 
-.tabs{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 14px);margin:auto;width:min(calc(100% - 40px),360px);display:grid;grid-template-columns:repeat(3,1fr);padding:5px;border-radius:32px;background:rgba(38,38,41,.72);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)}
+.tabs{position:absolute;left:0;right:0;bottom:max(14px,calc(var(--bot) - 14px));margin:auto;width:min(calc(100% - 40px),360px);display:grid;grid-template-columns:repeat(3,1fr);padding:5px;border-radius:32px;background:rgba(38,38,41,.72);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)}
 .tabs i{position:absolute;inset:5px auto 5px 5px;width:calc((100% - 10px)/3);border-radius:27px;background:rgba(255,255,255,.13);transform:translateX(calc(var(--i,0)*100%));transition:transform .4s var(--spring)}
 .tabs button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:54px;font-size:13px;font-weight:500;color:#b4b4ba}
 .tabs button[aria-current]{color:#fff}
@@ -151,6 +151,23 @@ dt{color:var(--dim);flex:none}dd{margin:0;text-align:right;overflow-wrap:anywher
 #toast.on{transform:translate(-50%,0);visibility:visible}
 #gate{height:100%;max-width:400px;margin:auto;padding:24px;display:grid;align-content:center}
 #gate h1{margin-bottom:6px}
+/* Installed on an iPhone, 100% stops short of the real bottom by the status bar's height; 100vh doesn't. */
+@media(display-mode:standalone){html,body{height:100vh}dialog{bottom:calc(100% - 100vh)}}
+
+/* Silver: a lit edge on every surface, polished type, and a glint that passes once */
+.card,.list,.notice,.chip,.me,.alt,.field input{border:1px solid transparent;background:linear-gradient(var(--face,var(--card)),var(--face,var(--card))) padding-box,var(--rim) border-box}
+.me,.alt{--face:var(--fill)}
+.tabs::before,.pad::before,#sum::before,dialog::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--rim);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.tabs{box-shadow:none}
+.tabs i{background:linear-gradient(118deg,rgba(255,255,255,.1),rgba(255,255,255,.3) 45%,rgba(255,255,255,.12) 75%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.seg i{background:linear-gradient(118deg,#55555b,#8b8b92 45%,#5b5b61 80%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.badge,.field .ok{background:var(--metal)}
+.grab::after{background:linear-gradient(90deg,#5b5b61,#c9c9ce,#5b5b61)}
+h1{background:linear-gradient(118deg,#d2d2d7,#fff 30%,#a9a9b0 60%,#f4f4f6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#total{background:linear-gradient(112deg,transparent 42%,#fff 50%,transparent 58%) 130% 0/300% 100% no-repeat,linear-gradient(118deg,#a3a3aa,#fff 36%,#96969d 64%,#f2f2f4);-webkit-background-clip:text;background-clip:text;animation:glint 1.6s .4s var(--spring) both}
+.main{position:relative;overflow:hidden}
+.main::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) 130% 0/300% 100% no-repeat;animation:glint 1.4s .3s var(--spring) both;pointer-events:none}
+@keyframes glint{from{background-position:130% 0,0 0}to{background-position:-30% 0,0 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -174,15 +191,16 @@ dt{color:var(--dim);flex:none}dd{margin:0;text-align:right;overflow-wrap:anywher
     <section class="view" id="home" aria-label="Balance">
       <div class="head"><p class="dim" id="demo" style="font-size:15px" hidden>Demo, sample data</p><span></span><button class="me" id="me" aria-label="Account"></button></div>
       <div class="gauge"><div class="dial">
-        <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="200" y2="0" gradientTransform="rotate(-135 100 100)"><stop offset="0" stop-color="#77777c"/><stop offset=".35" stop-color="#dcdce0"/><stop offset=".55" stop-color="#fff"/><stop offset=".8" stop-color="#a5a5ab"/><stop offset="1" stop-color="#e2e2e5"/></linearGradient></defs><g transform="rotate(135 100 100)"><circle cx="100" cy="100" r="96" stroke="#2f2f33" stroke-width="1.5" pathLength="100" stroke-dasharray="75 100"/><circle id="arc" cx="100" cy="100" r="96" stroke="url(#steel)" pathLength="100" stroke-dasharray="75 200" stroke-dashoffset="75"/></g></svg>
+        <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="200" y2="0" gradientTransform="rotate(-135 100 100)"><stop offset="0" stop-color="#77777c"/><stop offset=".35" stop-color="#dcdce0"/><stop offset=".55" stop-color="#fff"/><stop offset=".8" stop-color="#a5a5ab"/><stop offset="1" stop-color="#e2e2e5"/></linearGradient><linearGradient id="track" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="180" y2="190" gradientTransform="rotate(90 100 100)"><stop offset="0" stop-color="#4a4a4f"/><stop offset=".3" stop-color="#2b2b2e"/><stop offset=".48" stop-color="#6f6f76"/><stop offset=".64" stop-color="#2b2b2e"/><stop offset="1" stop-color="#505056"/></linearGradient></defs><g transform="rotate(135 100 100)"><circle cx="100" cy="100" r="96" stroke="url(#track)" stroke-width="1.5" pathLength="100" stroke-dasharray="75 100"/><circle id="arc" cx="100" cy="100" r="96" stroke="url(#steel)" pathLength="100" stroke-dasharray="75 200" stroke-dashoffset="75"/></g></svg>
         <div class="read"><p class="dim" id="who"></p><p id="total" class="num"></p></div>
         <p class="paid dim num" id="paid"></p>
       </div></div>
+      <button class="main" id="start" hidden>Set starting debt</button>
       <button class="notice" id="notice" hidden><span id="noticetext"></span><span>Review</span></button>
     </section>
 
     <section class="view" id="confirm" hidden>
-      <div class="head"><h1>Confirm</h1></div>
+      <div class="head"><h1 id="formtitle">Confirm</h1><button class="text" type="button" id="unstart" hidden>Cancel</button></div>
       <div id="incoming"></div>
       <form id="form" autocomplete="off">
         <div class="seg" id="seg"><i></i><button type="button" data-kind="payment" aria-pressed="true">Payoff</button><button type="button" data-kind="charge" aria-pressed="false">Add debt</button></div>
@@ -274,6 +292,7 @@ function liveStore(sb) {
     },
     submit: e => run(sb.rpc('submit_entry', { p_id: e.id, p_kind: e.kind, p_amount_cents: e.amount_cents, p_note: e.note, p_receipt: e.receipt })),
     respond: (id, ok) => run(sb.rpc('respond_entry', { p_id: id, p_accept: ok })),
+    start: e => run(sb.rpc('set_starting_debt', { p_id: e.id, p_amount_cents: e.amount_cents })),
     cancel: id => run(sb.rpc('cancel_entry', { p_id: id })),
     watch(cb) {
       sb.channel('entries').on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, cb).subscribe();
@@ -287,7 +306,7 @@ function liveStore(sb) {
 }
 
 /* ---------- State and drawing ---------- */
-let store, S = null, seen = '', shown = 0, kind = 'payment', busy = false, attached = null, draftId = uuid();
+let store, S = null, seen = '', shown = 0, kind = 'payment', busy = false, starting = false, attached = null, draftId = uuid();
 const other = () => S.people.find(p => p.id !== S.me) || { name: 'the other person' };
 const mine = () => S.people.find(p => p.id === S.me);
 const nameOf = id => id === S.me ? 'You' : S.people.find(p => p.id === id)?.name || '';
@@ -339,7 +358,9 @@ function draw() {
   $('demo').hidden = !store.demo;
   $('me').textContent = mine().name.trim()[0].toUpperCase();
   $('who').textContent = !bal ? (owed ? 'All paid off' : 'No debt yet') : debtor ? `You owe ${o}` : `${o} owes you`;
-  $('paid').textContent = owed ? `${usd(sum('payment'))} paid` : '';
+  $('start').hidden = debtor || ok.length > 0;
+  if (starting && ok.length) begin(false);
+  $('paid').textContent = !ok.length && debtor ? `${o} sets the starting debt` : owed ? `${usd(sum('payment'))} paid` : '';
   $('arc').style.strokeDashoffset = 75 * (1 - part);
   $('arc').style.opacity = part ? 1 : 0;
   spin(bal);
@@ -380,7 +401,18 @@ async function act(fn, msg, fail = toast) {
   finally { busy = false; check(); await quiet(); }
 }
 
+// The same form, cut down to one number: the starting debt.
+function begin(on) {
+  starting = on; attached = null; $('amount').value = $('note').value = ''; fit(); edited();
+  $('formtitle').textContent = on ? 'Starting debt' : 'Confirm';
+  $('unstart').hidden = !on;
+  $('seg').hidden = $('incoming').hidden = $('outgoing').hidden = $('note').parentElement.hidden = on;
+}
+$('start').onclick = () => { tab('confirm'); begin(true); $('amount').focus(); };
+$('unstart').onclick = () => tab('home');
+
 function tab(id) {
+  if (starting) begin(false);
   ['home', 'confirm', 'receipts'].forEach((v, i) => {
     $(v).hidden = v !== id;
     const b = document.querySelector(`[data-tab=${v}]`);
@@ -399,12 +431,13 @@ function clean(s) {
 }
 const cents = (el = $('amount')) => { const [a, b = ''] = el.value.split('.'); return (+a || 0) * 100 + (+b.padEnd(2, '0') || 0); };
 function check() {
-  const c = cents(), over = S && kind === 'payment' && c > balanceOf(S.rows);
-  $('submit').disabled = busy || !c || !$('note').value.trim() || over;
-  $('submit').textContent = c ? `Submit ${usd(c)}` : 'Submit';
+  const c = cents(), over = S && !starting && kind === 'payment' && c > balanceOf(S.rows);
+  $('submit').disabled = busy || !c || (!starting && !$('note').value.trim()) || over;
+  const verb = starting ? 'Set starting debt' : 'Submit';
+  $('submit').textContent = c ? `${verb}${starting ? ' to' : ''} ${usd(c)}` : verb;
   $('formerr').textContent = over ? `Only ${usd(balanceOf(S.rows))} is left to pay.` : '';
 }
-function edited() { draftId = uuid(); $('chip').hidden = !attached; $('snap').hidden = !!attached; if (attached) $('chiptext').textContent = count(attached) + (attached.tax ? ', tax included' : ''); check(); }
+function edited() { draftId = uuid(); $('chip').hidden = !attached; $('snap').hidden = starting || !!attached; if (attached) $('chiptext').textContent = count(attached) + (attached.tax ? ', tax included' : ''); check(); }
 const fit = () => { const v = $('amount').value; $('amount').style.width = CSS.supports('field-sizing', 'content') ? 'auto' : Math.max(v.length, v ? 1 : 4) * .62 + 'em'; };
 $('amount').oninput = e => { const v = clean(e.target.value); if (v !== e.target.value) e.target.value = v; fit(); attached = null; edited(); };
 $('unchip').onclick = () => { attached = null; $('amount').value = ''; fit(); edited(); };
@@ -416,11 +449,13 @@ $('seg').onclick = e => {
 };
 $('form').onsubmit = async e => {
   e.preventDefault(); if ($('submit').disabled) return;
-  const entry = { id: draftId, kind, amount_cents: cents(), note: $('note').value.trim(), receipt: attached };
+  const first = starting, entry = { id: draftId, kind, amount_cents: cents(), note: $('note').value.trim(), receipt: attached };
   let problem = '';
   document.activeElement?.blur();
   $('amount').readOnly = $('note').readOnly = true;
-  if (await act(() => store.submit(entry), `Sent to ${other().name}`, m => problem = m)) { $('amount').value = $('note').value = ''; attached = null; fit(); edited(); }
+  if (await act(() => first ? store.start(entry) : store.submit(entry), first ? 'Starting debt set' : `Sent to ${other().name}`, m => problem = m)) {
+    if (first) tab('home');
+    $('amount').value = $('note').value = ''; attached = null; fit(); edited(); }
   $('amount').readOnly = $('note').readOnly = false;
   if (problem) $('formerr').textContent = problem;
 };
@@ -446,7 +481,7 @@ app.addEventListener('focusout', e => {        // short wait, so a tap on a butt
 });
 function padDone() {
   const el = padTo; if (!el) return;
-  if (el.id === 'amount' && cents() && !$('note').value) $('note').focus(); else el.blur();
+  if (el.id === 'amount' && !starting && cents() && !$('note').value) $('note').focus(); else el.blur();
 }
 app.addEventListener('pointerdown', e => { if (padTo && !e.target.closest('#pad,input,button,label')) padTo.blur(); });
 $('pad').onmousedown = e => e.preventDefault();  // keep the field focused
@@ -569,7 +604,7 @@ $('history').onclick = ev => {
   const b = ev.target.closest('[data-open]'); if (!b) return;
   const e = S.rows.find(r => r.id === b.dataset.open), no = e.status === 'declined';
   const line = (k, v) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`;
-  open(`<div class="slip"><p class="dim">${no ? 'Declined' : 'Receipt ' + e.receipt_no}</p><p class="big num ${no ? 'dim' : tone(e)}">${signed(e)}</p></div><dl>${line('For', e.note)}${line('Type', e.kind === 'charge' ? 'Added debt' : 'Payoff')}${line('Submitted by', nameOf(e.created_by))}${line('Submitted', full(e.created_at))}${line(no ? 'Declined by' : 'Accepted by', nameOf(e.resolved_by))}${line(no ? 'Declined' : 'Accepted', full(e.resolved_at))}${no ? '' : line('Debt after', usd(e.balance_after))}</dl>${e.receipt ? `<h2 style="margin-top:0">${esc(count(e.receipt))}</h2><div style="margin-bottom:22px">${lines(e.receipt)}</div>` : ''}<button class="alt" data-shut>Done</button>`);
+  open(`<div class="slip"><p class="dim">${no ? 'Declined' : 'Receipt ' + e.receipt_no}</p><p class="big num ${no ? 'dim' : tone(e)}">${signed(e)}</p></div><dl>${line('For', e.note)}${line('Type', e.kind === 'charge' ? 'Added debt' : 'Payoff')}${!no && e.created_by === e.resolved_by ? line('Set by', nameOf(e.created_by)) + line('Set', full(e.resolved_at)) : line('Submitted by', nameOf(e.created_by)) + line('Submitted', full(e.created_at)) + line(no ? 'Declined by' : 'Accepted by', nameOf(e.resolved_by)) + line(no ? 'Declined' : 'Accepted', full(e.resolved_at))}${no ? '' : line('Debt after', usd(e.balance_after))}</dl>${e.receipt ? `<h2 style="margin-top:0">${esc(count(e.receipt))}</h2><div style="margin-bottom:22px">${lines(e.receipt)}</div>` : ''}<button class="alt" data-shut>Done</button>`);
 };
 $('me').onclick = () => {
   open(`<div class="slip"><p style="font-size:22px;font-weight:600">${esc(mine().name)}</p><p class="dim">Sharing with ${esc(other().name)}</p></div><button class="main" id="out" style="margin:0 0 10px">${store.demo ? `Switch to ${esc(other().name)}` : 'Sign out'}</button>${store.demo ? '' : '<button class="alt" id="chpw" style="margin-bottom:10px">Change password</button>'}<button class="alt" data-shut>Done</button>`);

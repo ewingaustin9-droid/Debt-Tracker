@@ -9,7 +9,7 @@ A shared debt tracker for two people. Plain files, no build step.
 4. **Host**: deploy this folder as a static site (Vercel: no framework, no build command).
 5. On each iPhone, open the site in Safari, then Share > Add to Home Screen.
 
-First entry: use Confirm > Add debt for the starting amount, and have the other person accept it.
+First entry: the person who is owed taps **Set starting debt** on the Balance tab. It counts at once; everything after it needs the other person to accept.
 
 Scanning receipts and note screenshots runs on the phone (`reader.js`, with the open-source Tesseract reader in
 `vendor/ocr`). It is free, needs no key, and pictures never leave the device.
