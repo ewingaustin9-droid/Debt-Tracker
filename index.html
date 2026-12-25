@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{color-scheme:dark;--ink:#fff;--dim:#98989f;--line:#2a2a2d;--card:#141416;--fill:#232326;--red:#ff6961;--spring:cubic-bezier(.32,.72,0,1);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:dark;--ink:#fff;--dim:#98989f;--line:#2a2a2d;--card:#141416;--fill:#232326;--red:#ff6961;--green:#30d158;--brush:repeating-linear-gradient(118deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,.014) 1px 2px,transparent 2px 4px);--metal:linear-gradient(118deg,#cfcfd3 0%,#f4f4f5 38%,#dcdcdf 62%,#efeff1 82%,#cbcbcf 100%);--spring:cubic-bezier(.32,.72,0,1);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:#000;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -26,6 +26,9 @@ h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:0
 h2{font-size:15px;font-weight:500;color:var(--dim);margin:32px 0 10px}
 p{margin:0}
 .dim{color:var(--dim)}
+.owe{color:var(--red)}.clear{color:var(--green)}
+#total{background:linear-gradient(118deg,#c4c4c9,#fff 42%,#cdcdd2 68%,#f2f2f4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mark{display:block;width:132px;height:132px;margin:0 auto 20px}
 .num{font-variant-numeric:tabular-nums}
 
 #app{overflow:clip;height:100%;max-width:520px;margin:auto;position:relative}
@@ -38,7 +41,7 @@ p{margin:0}
 .gauge{flex:1;display:grid;place-items:center;align-content:center;min-height:320px}
 .dial{position:relative;width:min(100%,360px,56vh);min-width:270px;aspect-ratio:1}
 .dial svg{width:100%;height:100%;display:block}
-.dial circle{fill:none;stroke-width:3;stroke-linecap:round}
+.dial circle{fill:none;stroke-width:4;stroke-linecap:round}
 #arc{transition:stroke-dashoffset .9s var(--spring)}
 .read{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;text-align:center}
 #who{max-width:74%;text-wrap:balance}
@@ -60,7 +63,7 @@ p{margin:0}
 .field input{width:100%;background:var(--card);border:1px solid transparent;border-radius:14px;padding:15px 16px;min-height:52px;outline:0}
 .field input:focus{border-color:#77777e}
 .field input::placeholder{color:#8a8a91}
-.main{display:block;width:100%;min-height:54px;border-radius:14px;background:#fff;color:#000;font-weight:600;margin-top:16px}
+.main{display:block;width:100%;min-height:54px;border-radius:14px;background:var(--brush),var(--metal);box-shadow:inset 0 1px 0 rgba(255,255,255,.75);color:#000;font-weight:600;margin-top:16px}
 .alt{display:block;width:100%;min-height:54px;border-radius:14px;background:var(--fill);font-weight:600}
 .err{color:var(--red);font-size:15px;min-height:22px;margin-top:10px;text-align:center}
 
@@ -80,7 +83,7 @@ p{margin:0}
 .padded .view{padding-bottom:calc(var(--bot) + 360px)}
 .pad button{min-height:52px;border-radius:12px;background:#333337;font-size:25px;display:grid;place-items:center;user-select:none;-webkit-user-select:none}
 .pad .wide{grid-column:span 2;justify-self:start;background:none;font-size:16px;color:#c4c4ca;padding:0 10px}
-.pad .go{background:#fff;color:#000}
+.pad .go{background:var(--brush),var(--metal);box-shadow:inset 0 1px 0 rgba(255,255,255,.75);color:#000}
 
 #scan{z-index:2;background:#000;padding-bottom:calc(var(--bot) + 270px)}
 .head .text{min-height:44px;padding-left:16px;font-weight:600;flex:none}
@@ -95,7 +98,7 @@ p{margin:0}
 .pick input[type=checkbox]{position:absolute;opacity:0;width:26px;height:26px;margin:0}
 .tick{width:26px;height:26px;border-radius:50%;border:1.5px solid #77777e;display:grid;place-items:center;color:transparent;transition:background .2s,border-color .2s}
 .tick svg{width:16px;height:16px;stroke-width:3}
-:checked+.tick{background:#fff;border-color:#fff;color:#000}
+:checked+.tick{background:var(--metal);border-color:#fff;color:#000}
 :focus-visible+.tick{outline:2px solid #fff;outline-offset:3px}
 .price{display:flex;align-items:center;font-size:17px}
 .price input{field-sizing:content;width:80px;min-height:44px;background:none;border:0;border-radius:10px;text-align:right;padding:0 8px;outline:0}
@@ -152,6 +155,7 @@ dt{color:var(--dim);flex:none}dd{margin:0;text-align:right;overflow-wrap:anywher
 </head>
 <body>
 <form id="gate" hidden>
+  <img class="mark" src="icon-512.png" alt="">
   <h1>Tally</h1>
   <p class="dim" id="gatemsg">Sign in to see the balance.</p>
   <div id="creds">
@@ -169,7 +173,7 @@ dt{color:var(--dim);flex:none}dd{margin:0;text-align:right;overflow-wrap:anywher
     <section class="view" id="home" aria-label="Balance">
       <div class="head"><p class="dim" id="demo" style="font-size:15px" hidden>Demo, sample data</p><span></span><button class="me" id="me" aria-label="Account"></button></div>
       <div class="gauge"><div class="dial">
-        <svg viewBox="0 0 200 200" aria-hidden="true"><g transform="rotate(135 100 100)"><circle cx="100" cy="100" r="96" stroke="#2f2f33" stroke-width="1.5" pathLength="100" stroke-dasharray="75 100"/><circle id="arc" cx="100" cy="100" r="96" stroke="#fff" pathLength="100" stroke-dasharray="75 200" stroke-dashoffset="75"/></g></svg>
+        <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="200" y2="0" gradientTransform="rotate(-135 100 100)"><stop offset="0" stop-color="#77777c"/><stop offset=".35" stop-color="#dcdce0"/><stop offset=".55" stop-color="#fff"/><stop offset=".8" stop-color="#a5a5ab"/><stop offset="1" stop-color="#e2e2e5"/></linearGradient></defs><g transform="rotate(135 100 100)"><circle cx="100" cy="100" r="96" stroke="#2f2f33" stroke-width="1.5" pathLength="100" stroke-dasharray="75 100"/><circle id="arc" cx="100" cy="100" r="96" stroke="url(#steel)" pathLength="100" stroke-dasharray="75 200" stroke-dashoffset="75"/></g></svg>
         <div class="read"><p class="dim" id="who"></p><p id="total" class="num"></p></div>
         <p class="paid dim num" id="paid"></p>
       </div></div>
@@ -309,6 +313,7 @@ let store, S = null, seen = '', shown = 0, kind = 'payment', busy = false, attac
 const other = () => S.people.find(p => p.id !== S.me) || { name: 'the other person' };
 const mine = () => S.people.find(p => p.id === S.me);
 const nameOf = id => id === S.me ? 'You' : S.people.find(p => p.id === id)?.name || '';
+const tone = e => e.kind === 'charge' ? 'owe' : 'clear';  // red adds debt, green pays it down
 const signed = e => (e.kind === 'charge' ? '+' : '−') + usd(e.amount_cents);
 
 let gen = 0;
@@ -367,7 +372,7 @@ function draw() {
   $('badge').textContent = inc.length;
   if (inc.length) $('noticetext').textContent = inc.length > 1 ? `${inc.length} waiting for you` : `${o} submitted ${usd(inc[0].amount_cents)}`;
 
-  const card = (e, foot) => `<div class="card"><p class="big num">${signed(e)}</p><p class="sub">${esc(e.note)}</p><p class="sub dim">${e.kind === 'charge' ? 'Added debt' : 'Payoff'} from ${esc(e.created_by === S.me ? 'you' : o)}, ${day(e.created_at)}</p>${e.receipt ? `<details><summary>${esc(count(e.receipt))}</summary>${lines(e.receipt)}</details>` : ''}${foot}</div>`;
+  const card = (e, foot) => `<div class="card"><p class="big num ${tone(e)}">${signed(e)}</p><p class="sub">${esc(e.note)}</p><p class="sub dim">${e.kind === 'charge' ? 'Added debt' : 'Payoff'} from ${esc(e.created_by === S.me ? 'you' : o)}, ${day(e.created_at)}</p>${e.receipt ? `<details><summary>${esc(count(e.receipt))}</summary>${lines(e.receipt)}</details>` : ''}${foot}</div>`;
   $('incoming').innerHTML = inc.length ? '<h2>Waiting for you</h2>' + inc.map(e => {
     const after = bal + (e.kind === 'charge' ? 1 : -1) * e.amount_cents;
     return card(e, `<p class="sub dim num">${after < 0 ? 'More than the remaining debt' : `New total ${usd(after)}`}</p><div class="two"><button class="alt" data-act="decline" data-id="${esc(e.id)}">Decline</button><button class="main" data-act="accept" data-id="${esc(e.id)}"${after < 0 ? ' disabled' : ''}>Accept</button></div>`);
@@ -380,7 +385,7 @@ function draw() {
     const m = new Date(e.resolved_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     if (m !== month) { html += `${month ? '</div>' : ''}<h2>${m}</h2><div class="list">`; month = m; }
     const no = e.status === 'declined';
-    html += `<button class="row${no ? ' off' : ''}" data-open="${esc(e.id)}"><b>${esc(e.note)}</b><span class="num">${signed(e)}</span><small>${day(e.resolved_at)}</small><small class="num">${no ? 'Declined' : usd(e.balance_after) + ' left'}</small></button>`;
+    html += `<button class="row${no ? ' off' : ''}" data-open="${esc(e.id)}"><b>${esc(e.note)}</b><span class="num ${tone(e)}">${signed(e)}</span><small>${day(e.resolved_at)}</small><small class="num">${no ? 'Declined' : usd(e.balance_after) + ' left'}</small></button>`;
   }
   $('history').innerHTML = html ? html + '</div>' : '<p class="none"><b>No receipts yet</b>Accepted entries show up here.</p>';
   check();
@@ -586,7 +591,7 @@ $('history').onclick = ev => {
   const b = ev.target.closest('[data-open]'); if (!b) return;
   const e = S.rows.find(r => r.id === b.dataset.open), no = e.status === 'declined';
   const line = (k, v) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`;
-  open(`<div class="slip"><p class="dim">${no ? 'Declined' : 'Receipt ' + e.receipt_no}</p><p class="big num">${signed(e)}</p></div><dl>${line('For', e.note)}${line('Type', e.kind === 'charge' ? 'Added debt' : 'Payoff')}${line('Submitted by', nameOf(e.created_by))}${line('Submitted', full(e.created_at))}${line(no ? 'Declined by' : 'Accepted by', nameOf(e.resolved_by))}${line(no ? 'Declined' : 'Accepted', full(e.resolved_at))}${no ? '' : line('Debt after', usd(e.balance_after))}</dl>${e.receipt ? `<h2 style="margin-top:0">${esc(count(e.receipt))}</h2><div style="margin-bottom:22px">${lines(e.receipt)}</div>` : ''}<button class="alt" data-shut>Done</button>`);
+  open(`<div class="slip"><p class="dim">${no ? 'Declined' : 'Receipt ' + e.receipt_no}</p><p class="big num ${no ? 'dim' : tone(e)}">${signed(e)}</p></div><dl>${line('For', e.note)}${line('Type', e.kind === 'charge' ? 'Added debt' : 'Payoff')}${line('Submitted by', nameOf(e.created_by))}${line('Submitted', full(e.created_at))}${line(no ? 'Declined by' : 'Accepted by', nameOf(e.resolved_by))}${line(no ? 'Declined' : 'Accepted', full(e.resolved_at))}${no ? '' : line('Debt after', usd(e.balance_after))}</dl>${e.receipt ? `<h2 style="margin-top:0">${esc(count(e.receipt))}</h2><div style="margin-bottom:22px">${lines(e.receipt)}</div>` : ''}<button class="alt" data-shut>Done</button>`);
 };
 $('me').onclick = () => {
   open(`<div class="slip"><p style="font-size:22px;font-weight:600">${esc(mine().name)}</p><p class="dim">Sharing with ${esc(other().name)}</p></div><button class="main" id="out" style="margin:0 0 10px">${store.demo ? `Switch to ${esc(other().name)}` : 'Sign out'}</button>${store.demo ? '' : '<button class="alt" id="chpw" style="margin-bottom:10px">Change password</button>'}<button class="alt" data-shut>Done</button>`);
