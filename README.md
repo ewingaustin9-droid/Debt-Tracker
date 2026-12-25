@@ -15,6 +15,8 @@ Notifications (optional, free): deploy `supabase/functions/notify` with JWT chec
 `3-notifications.sql` and run it, then open `https://<project>/functions/v1/notify` and copy the key into `config.js` as
 `pushKey`. Each person taps **Turn on** in the app. iPhones need iOS 16.4 and the app on the Home Screen.
 
+Negotiating (`4-negotiate.sql`): the other person can answer a request with another amount, a reason and a picture.
+
 Scanning receipts and note screenshots runs on the phone (`reader.js`, with the open-source Tesseract reader in
 `vendor/ocr`). It is free, needs no key, and pictures never leave the device.
 

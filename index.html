@@ -18,7 +18,8 @@
 html,body{height:100%}
 body{margin:0;background:#000;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 [hidden]{display:none!important}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+textarea{resize:none;min-height:112px}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .25s var(--spring),opacity .2s}
 button:active{transform:scale(.97);opacity:.75}
 button:disabled{opacity:.35;cursor:default;transform:none}
@@ -61,17 +62,19 @@ p{margin:0}
 .amount:focus-within{box-shadow:0 1px 0 #fff}
 .amount:not(:focus-within){box-shadow:0 1px 0 var(--line)}
 .field{display:block;margin-top:16px}
-.field input{width:100%;background:var(--card);border:1px solid transparent;border-radius:14px;padding:15px 16px;min-height:52px;outline:0}
-.field input:focus{border-color:#77777e}
-.field input::placeholder{color:#8a8a91}
+.field input,.field textarea{width:100%;background:var(--card);border:1px solid transparent;border-radius:14px;padding:15px 16px;min-height:52px;outline:0}
+.field input:focus,.field textarea:focus{border-color:#77777e}
+.field input::placeholder,.field textarea::placeholder{color:#8a8a91}
 .main{display:block;width:100%;min-height:54px;border-radius:14px;background:var(--brush),var(--metal);box-shadow:inset 0 1px 0 rgba(255,255,255,.75);color:#000;font-weight:600;margin-top:16px}
 .alt{display:block;width:100%;min-height:54px;border-radius:14px;background:var(--fill);font-weight:600}
 .err{color:var(--red);font-size:15px;min-height:22px;margin-top:10px;text-align:center}
 
 .amount,.price input{scroll-margin-bottom:120px}
 .field{position:relative}
-.field .ok{position:absolute;right:6px;top:6px;width:40px;height:40px;border-radius:50%;background:#fff;color:#000;display:none;place-items:center}
-.field:focus-within .ok{display:grid}.field:focus-within #note{padding-right:56px}
+.field input,.field textarea{display:block}
+.field .ok{position:absolute;right:11px;top:0;bottom:0;margin-block:auto;width:34px;height:34px;border-radius:50%;color:#000;display:none;place-items:center}
+.field .ok svg{width:18px;height:18px;stroke-width:2.6}
+.field:focus-within input:not(:placeholder-shown)~.ok{display:grid}.field:focus-within #note{padding-right:54px}
 .ok svg,.pad svg,.snap svg,.tick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .snap{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px}
 .snap:focus-within{outline:2px solid #fff;outline-offset:3px}
@@ -86,6 +89,10 @@ p{margin:0}
 .pad .wide{grid-column:span 2;justify-self:start;background:none;font-size:16px;color:#c4c4ca;padding:0 10px}
 .pad .go{background:var(--brush),var(--metal);box-shadow:inset 0 1px 0 rgba(255,255,255,.75);color:#000}
 
+#nego{z-index:2;background:#000}
+.shot{display:block;margin:12px 0 0;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#000}
+#nshot .shot{max-height:26vh}
+.steps{border-left:2px solid #4a4a4f;padding-left:14px;margin-top:16px}.steps div+div{margin-top:12px}.steps p{overflow-wrap:anywhere}.steps button{min-height:40px;font-weight:600}
 #scan{z-index:2;background:#000;padding-bottom:calc(var(--bot) + 270px)}
 .head .text{min-height:44px;padding-left:16px;font-weight:600;flex:none}
 #scan h1{overflow-wrap:anywhere}
@@ -155,10 +162,10 @@ dt{color:var(--dim);flex:none}dd{margin:0;text-align:right;overflow-wrap:anywher
 @media(display-mode:standalone){html,body{height:100vh}dialog{bottom:calc(100% - 100vh)}}
 
 /* Scrolled content passes behind the clock, not through it. */
-#app::before{content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:var(--top);background:#000;pointer-events:none}
+#app::before{content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:var(--top);background:#000;pointer-events:none;transform:translateY(var(--pan,0))}
 
 /* Silver: a lit edge on every surface, polished type, and a glint that passes once */
-.card,.list,.notice,.chip,.me,.alt,.field input{border:1px solid transparent;background:linear-gradient(var(--face,var(--card)),var(--face,var(--card))) padding-box,var(--rim) border-box}
+.card,.list,.notice,.chip,.me,.alt,.field input,.field textarea{border:1px solid transparent;background:linear-gradient(var(--face,var(--card)),var(--face,var(--card))) padding-box,var(--rim) border-box}
 .me,.alt{--face:var(--fill)}
 .tabs::before,.pad::before,#sum::before,dialog::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--rim);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .tabs{box-shadow:none}
@@ -226,6 +233,18 @@ h1{background:linear-gradient(118deg,#d2d2d7,#fff 30%,#a9a9b0 60%,#f4f4f6);-webk
       <div class="head"><h1 id="store">Scan</h1><button class="text" type="button" id="back">Cancel</button></div>
       <div id="scanbody"></div>
     </section>
+    <section class="view" id="nego" aria-label="Negotiate" hidden>
+      <div class="head"><h1>Negotiate</h1><button class="text" type="button" id="nback">Cancel</button></div>
+      <p class="dim" id="nask" style="margin-top:12px"></p>
+      <form id="nform" autocomplete="off">
+        <label class="amount num"><span aria-hidden="true">$</span><input id="namount" data-pad inputmode="none" placeholder="0.00" aria-label="The amount you think it should be"></label>
+        <label class="field"><textarea id="nreason" maxlength="500" placeholder="Why should it be that?" aria-label="Why should it be that?"></textarea></label>
+        <label class="alt snap" id="nsnap"><svg viewBox="0 0 24 24"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.3"/></svg>Add a picture<input type="file" id="nphoto" accept="image/*"></label>
+        <div id="nshot" hidden><img class="shot" alt="Your picture"><button class="alt" type="button" id="nunshot" style="margin-top:10px">Remove picture</button></div>
+        <button class="main" id="nsend" disabled>Send offer</button>
+        <p class="err" id="nerr" role="alert"></p>
+      </form>
+    </section>
   </main>
   <div id="sum" class="num" aria-live="polite" hidden></div>
   <nav class="tabs" id="tabs"><i></i>
@@ -260,7 +279,7 @@ const balanceOf = list => list.reduce((top, e) => e.status === 'confirmed' && e.
 function demoStore() {
   const people = [{ id: 'a', name: 'Viado Vagabundo Violator', role: 'debtor' }, { id: 'b', name: 'Mister Marica Moneybags', role: 'creditor' }];
   const ago = d => new Date(Date.now() - d * 864e5).toISOString();
-  let n = 0, bal = 0, me = 'a';
+  let n = 0, bal = 0, me = 'a'; const photos = {};
   const done = (kind, amount_cents, note, by, d) => ({ id: uuid(), kind, amount_cents, note, status: 'confirmed', created_by: by, created_at: ago(d + .1), resolved_by: by === 'a' ? 'b' : 'a', resolved_at: ago(d), receipt_no: ++n, balance_after: bal += kind === 'charge' ? amount_cents : -amount_cents });
   const rows = [done('charge', 500000, 'Car repair loan', 'b', 74), done('payment', 80000, 'October payment', 'a', 52), done('payment', 65000, 'November payment', 'a', 21), { ...done('payment', 12050, 'Covered dinner', 'a', 6), receipt: { store: 'Harbor Grill', items: [{ name: 'Ribeye', cents: 4800 }, { name: 'Salmon', cents: 3600 }, { name: 'Drinks', cents: 2630 }], tax: 1020, other: 0 } },
     { id: uuid(), kind: 'charge', amount_cents: 4500, note: 'Concert ticket', status: 'pending', created_by: 'b', created_at: ago(.1) }];
@@ -277,7 +296,17 @@ function demoStore() {
       Object.assign(e, { status: ok ? 'confirmed' : 'declined', resolved_by: me, resolved_at: new Date().toISOString() });
       if (ok) Object.assign(e, { receipt_no: ++n, balance_after: b });
     },
-    async cancel(id) { rows.find(r => r.id === id).status = 'cancelled'; },
+    async cancel(id) {
+      const e = rows.find(r => r.id === id), was = rows.find(r => r.id === e.replaces); e.status = 'cancelled';
+      if (was) Object.assign(was, { status: 'pending', resolved_by: null, resolved_at: null });
+    },
+    async negotiate(o) {
+      const e = rows.find(r => r.id === o.replaces);
+      Object.assign(e, { status: 'countered', resolved_by: me, resolved_at: new Date().toISOString() });
+      rows.push({ id: o.id, kind: e.kind, note: e.note, amount_cents: o.amount_cents, reason: o.reason, has_photo: !!o.photo, replaces: e.id, status: 'pending', created_by: me, created_at: new Date().toISOString() });
+      photos[o.id] = o.photo;
+    },
+    async photo(id) { return photos[id]; },
     watch() {},
     async leave() { me = me === 'a' ? 'b' : 'a'; }
   };
@@ -296,6 +325,8 @@ function liveStore(sb) {
     },
     submit: e => run(sb.rpc('submit_entry', { p_id: e.id, p_kind: e.kind, p_amount_cents: e.amount_cents, p_note: e.note, p_receipt: e.receipt })),
     respond: (id, ok) => run(sb.rpc('respond_entry', { p_id: id, p_accept: ok })),
+    negotiate: o => run(sb.rpc('negotiate_entry', { p_id: o.replaces, p_new_id: o.id, p_amount_cents: o.amount_cents, p_reason: o.reason, p_photo: o.photo })),
+    photo: async id => (await run(sb.from('entry_photos').select('image').eq('entry', id)))[0]?.image,
     start: e => run(sb.rpc('set_starting_debt', { p_id: e.id, p_amount_cents: e.amount_cents })),
     cancel: id => run(sb.rpc('cancel_entry', { p_id: id })),
     watch(cb) {
@@ -363,7 +394,7 @@ async function refresh() {
 const quiet = () => refresh().catch(() => {});  // background refresh keeps the last good screen
 
 function gate(msg, mode) {
-  seen = ''; begun = null; $('app').hidden = true; $('gate').hidden = false; $('gatemsg').textContent = msg;
+  seen = ''; begun = null; if (deal) closeDeal(); $('app').hidden = true; $('gate').hidden = false; $('gatemsg').textContent = msg;
   $('creds').hidden = !!mode; $('retry').hidden = mode !== 'retry'; $('leave').hidden = mode !== 'out';
 }
 
@@ -386,6 +417,18 @@ const extra = r => r.note ? 'Payments and adjustments' : 'Fees and discounts';
 const lines = r => `<div class="lines num">${r.items.map(i => `<div><span>${esc(i.name)}</span><span>${usd(i.cents)}</span></div>`).join('')}${r.tax ? `<div class="dim"><span>Tax</span><span>${usd(r.tax)}</span></div>` : ''}${r.other ? `<div class="dim"><span>${extra(r)}</span><span>${usd(r.other)}</span></div>` : ''}</div>`;
 const count = r => `${r.items.length} item${r.items.length === 1 ? '' : 's'}${r.store ? ' from ' + r.store : ''}`;
 
+// The offers that led to this one, oldest first, ending with the entry itself.
+function chain(e) { const all = [e]; for (let p = e; p.replaces && all.length < 100;) { p = S.rows.find(r => r.id === p.replaces); if (!p) break; all.unshift(p); } return all; }
+const thread = e => { const all = chain(e); return all.length < 2 ? '' : `<div class="steps">${all.map((x, i) => `<div><p class="num"><b>${usd(x.amount_cents)}</b> <span class="dim">${i ? 'offered' : 'asked'} by ${esc(x.created_by === S.me ? 'you' : other().name)}</span></p>${x.reason ? `<p>${esc(x.reason)}</p>` : ''}${x.has_photo ? `<button type="button" data-photo="${esc(x.id)}">View picture</button>` : ''}</div>`).join('')}</div>`; };
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-photo]'); if (!b) return;
+  b.disabled = true; b.textContent = 'Loading…';
+  try {
+    const src = await store.photo(b.dataset.photo); if (!/^data:image\/jpeg;base64,/.test(src || '')) throw Error();
+    const img = new Image(); img.className = 'shot'; img.alt = 'Picture sent with this offer'; img.src = src; b.replaceWith(img);
+  } catch { b.disabled = false; b.textContent = 'Couldn’t load it. Try again'; }
+});
+
 function draw() {
   const bal = balanceOf(S.rows), ok = S.rows.filter(e => e.status === 'confirmed');
   const sum = k => ok.reduce((t, e) => t + (e.kind === k ? e.amount_cents : 0), 0);
@@ -407,14 +450,17 @@ function draw() {
   $('ask').hidden = inc.length > 0 || !$('start').hidden || !push.live() || Notification.permission !== 'default';
   if (inc.length) navigator.setAppBadge?.(inc.length)?.catch(() => {}); else navigator.clearAppBadge?.()?.catch(() => {});
   $('badge').textContent = inc.length;
-  if (inc.length) $('noticetext').textContent = inc.length > 1 ? `${inc.length} waiting for you` : `${o} submitted ${usd(inc[0].amount_cents)}`;
+  if (inc.length) $('noticetext').textContent = inc.length > 1 ? `${inc.length} waiting for you` : `${o} ${inc[0].replaces ? 'offered' : 'submitted'} ${usd(inc[0].amount_cents)}`;
 
-  const card = (e, foot) => `<div class="card"><p class="big num ${tone(e)}">${signed(e)}</p><p class="sub">${esc(e.note)}</p><p class="sub dim">${e.kind === 'charge' ? 'Added debt' : 'Payoff'} from ${esc(e.created_by === S.me ? 'you' : o)}, ${day(e.created_at)}</p>${e.receipt ? `<details><summary>${esc(count(e.receipt))}</summary>${lines(e.receipt)}</details>` : ''}${foot}</div>`;
+  const card = (e, foot) => {
+    const from = esc(e.created_by === S.me ? 'you' : o), got = chain(e)[0].receipt, what = e.kind === 'charge' ? 'added debt' : 'payoff';
+    return `<div class="card"><p class="big num ${tone(e)}">${signed(e)}</p><p class="sub">${esc(e.note)}</p><p class="sub dim">${e.replaces ? `Counter-offer (${what})` : what[0].toUpperCase() + what.slice(1)} from ${from}, ${day(e.created_at)}</p>${thread(e)}${got ? `<details><summary>${esc(count(got))}${e.replaces ? ', as first asked' : ''}</summary>${lines(got)}</details>` : ''}${foot}</div>`;
+  };
   $('incoming').innerHTML = inc.length ? '<h2>Waiting for you</h2>' + inc.map(e => {
     const after = bal + (e.kind === 'charge' ? 1 : -1) * e.amount_cents;
-    return card(e, `<p class="sub dim num">${after < 0 ? 'More than the remaining debt' : `New total ${usd(after)}`}</p><div class="two"><button class="alt" data-act="decline" data-id="${esc(e.id)}">Decline</button><button class="main" data-act="accept" data-id="${esc(e.id)}"${after < 0 ? ' disabled' : ''}>Accept</button></div>`);
+    return card(e, `<p class="sub dim num">${after < 0 ? 'More than the remaining debt' : `New total ${usd(after)}`}</p><div class="two"><button class="alt" data-act="decline" data-id="${esc(e.id)}">Decline</button><button class="main" data-act="accept" data-id="${esc(e.id)}"${after < 0 ? ' disabled' : ''}>Accept</button></div><button class="alt" style="margin-top:10px" data-act="negotiate" data-id="${esc(e.id)}">Negotiate</button>`);
   }).join('') + '<h2>New entry</h2>' : '';
-  $('outgoing').innerHTML = out.length ? `<h2>Waiting for ${esc(o)}</h2>` + out.map(e => card(e, `<div class="two" style="grid-template-columns:1fr"><button class="alt" data-act="cancel" data-id="${esc(e.id)}">Cancel request</button></div>`)).join('') : '';
+  $('outgoing').innerHTML = out.length ? `<h2>Waiting for ${esc(o)}</h2>` + out.map(e => card(e, `<div class="two" style="grid-template-columns:1fr"><button class="alt" data-act="cancel" data-id="${esc(e.id)}">${e.replaces ? 'Take back offer' : 'Cancel request'}</button></div>`)).join('') : '';
 
   const past = S.rows.filter(e => e.status === 'confirmed' || e.status === 'declined').sort((a, b) => new Date(b.resolved_at) - new Date(a.resolved_at));
   let month = '', html = '';
@@ -477,7 +523,7 @@ function check() {
   $('formerr').textContent = over ? `Only ${usd(balanceOf(S.rows))} is left to pay.` : '';
 }
 function edited() { draftId = uuid(); $('chip').hidden = !attached; $('snap').hidden = starting || !!attached; if (attached) $('chiptext').textContent = count(attached) + (attached.tax ? ', tax included' : ''); check(); }
-const fit = () => { const v = $('amount').value; $('amount').style.width = CSS.supports('field-sizing', 'content') ? 'auto' : Math.max(v.length, v ? 1 : 4) * .62 + 'em'; };
+const fit = (el = $('amount')) => { const v = el.value; el.style.width = CSS.supports('field-sizing', 'content') ? 'auto' : Math.max(v.length, v ? 1 : 4) * .62 + 'em'; };
 $('amount').oninput = e => { const v = clean(e.target.value); if (v !== e.target.value) e.target.value = v; fit(); attached = null; edited(); };
 $('unchip').onclick = () => { attached = null; $('amount').value = ''; fit(); edited(); };
 $('note').oninput = edited;
@@ -503,8 +549,49 @@ $('confirm').addEventListener('click', e => {
   const { act: a, id } = b.dataset;
   if (a === 'accept') act(() => store.respond(id, true), 'Accepted');
   if (a === 'decline') act(() => store.respond(id, false), 'Declined');
-  if (a === 'cancel') act(() => store.cancel(id), 'Request cancelled');
+  if (a === 'cancel') act(() => store.cancel(id), S.rows.find(r => r.id === id)?.replaces ? 'Offer taken back' : 'Request cancelled');
+  if (a === 'negotiate') haggle(id);
 });
+
+/* ---------- Negotiate: another amount, why, and a picture ---------- */
+let deal = null;                               // {id, replaces, photo}
+function haggle(id) {
+  const e = S.rows.find(r => r.id === id); if (!e || e.status !== 'pending') return;
+  deal = { id: uuid(), replaces: id, photo: null };
+  $('nask').textContent = `${other().name} ${e.replaces ? 'offered' : 'asked for'} ${usd(e.amount_cents)} for ${e.note}. What should it be?`;
+  $('namount').value = $('nreason').value = $('nphoto').value = ''; $('nerr').textContent = '';
+  $('nego').hidden = false; $('tabs').hidden = true; $('nego').scrollTop = 0; pictured(); offerCheck();
+  $('namount').focus();
+}
+function closeDeal() { if (!deal) return; document.activeElement?.blur(); deal = null; $('nego').hidden = true; $('tabs').hidden = false; }
+function pictured() { const p = deal.photo; $('nsnap').hidden = !!p; $('nshot').hidden = !p; if (p) $('nshot').firstElementChild.src = p; }
+function offerCheck() {
+  const c = cents($('namount')), e = S.rows.find(r => r.id === deal.replaces); if (!e) return;
+  const why = c === e.amount_cents ? 'That’s the same amount. Accept it instead.' : e.kind === 'payment' && c > balanceOf(S.rows) ? `Only ${usd(balanceOf(S.rows))} is left to pay.` : '';
+  $('nsend').disabled = busy || !c || !!why; $('nsend').textContent = c ? `Offer ${usd(c)}` : 'Send offer'; $('nerr').textContent = why;
+}
+$('nback').onclick = closeDeal;
+$('namount').oninput = e => { const v = clean(e.target.value); if (v !== e.target.value) e.target.value = v; fit(e.target); offerCheck(); };
+$('nunshot').onclick = () => { deal.photo = null; $('nphoto').value = ''; pictured(); };
+$('nphoto').onchange = async e => {
+  const file = e.target.files[0], mine = deal; if (!file || !mine) return;
+  $('nerr').textContent = '';
+  try {
+    for (const [side, quality] of [[1400, .75], [1000, .6], [700, .5]]) {
+      const blob = await shrink(file, side, quality);
+      const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+      if (url.length < 1e6) { mine.photo = url; break; }
+    }
+    if (deal === mine) mine.photo ? pictured() : $('nerr').textContent = 'That picture is too big. Try another one.';
+  } catch (x) { if (deal === mine) $('nerr').textContent = x.message; }
+};
+$('nform').onsubmit = async e => {
+  e.preventDefault(); if ($('nsend').disabled || !deal) return;
+  const offer = { ...deal, amount_cents: cents($('namount')), reason: $('nreason').value.trim() || null };
+  let problem = ''; document.activeElement?.blur(); $('nsend').disabled = true;
+  if (await act(() => store.negotiate(offer), `Sent to ${other().name}`, m => problem = m)) closeDeal();
+  else if (deal) { offerCheck(); if (problem) $('nerr').textContent = problem; }
+};
 
 /* ---------- Number pad: the checkmark sits right above the keys ---------- */
 let padTo = null, padTimer;
@@ -512,7 +599,7 @@ const app = $('app');
 app.addEventListener('focusin', e => {
   if (!e.target.matches('[data-pad]')) return;
   clearTimeout(padTimer); padTo = e.target; app.classList.add('padded');
-  if (padTo.id !== 'amount') padTo.select();
+  if (!padTo.closest('.amount')) padTo.select();
   setTimeout(() => padTo?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
 });
 app.addEventListener('focusout', e => {        // short wait, so a tap on a button below still lands
@@ -522,7 +609,7 @@ function padDone() {
   const el = padTo; if (!el) return;
   if (el.id === 'amount' && !starting && cents() && !$('note').value) $('note').focus(); else el.blur();
 }
-app.addEventListener('pointerdown', e => { if (padTo && !e.target.closest('#pad,input,button,label')) padTo.blur(); });
+app.addEventListener('pointerdown', e => { if (padTo && !e.target.closest('#pad,input,textarea,button,label')) padTo.blur(); });
 $('pad').onmousedown = e => e.preventDefault();  // keep the field focused
 $('pad').onclick = e => {
   const k = e.target.closest('[data-key]')?.dataset.key, el = padTo; if (!k || !el) return;
@@ -542,14 +629,14 @@ let scan = null, reading = null;               // scan = {store, items: [{name, 
 const plain = c => (c / 100).toFixed(2);
 const TICK = '<span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>';
 
-async function shrink(file) {
+async function shrink(file, side = 2600, quality = .85) {
   const img = new Image(), url = URL.createObjectURL(file);
   try {
     img.src = url; await img.decode();
-    const k = Math.min(1, 2600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), 'image/jpeg', .85));
+    return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), 'image/jpeg', quality));
   } catch { throw Error('That photo can’t be opened. Try another one.'); }
   finally { URL.revokeObjectURL(url); }
 }
@@ -641,9 +728,9 @@ $('grab').onpointerup = $('grab').onpointercancel = e => { if (y0 === null) retu
 
 $('history').onclick = ev => {
   const b = ev.target.closest('[data-open]'); if (!b) return;
-  const e = S.rows.find(r => r.id === b.dataset.open), no = e.status === 'declined';
+  const e = S.rows.find(r => r.id === b.dataset.open), no = e.status === 'declined', got = chain(e)[0].receipt;
   const line = (k, v) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`;
-  open(`<div class="slip"><p class="dim">${no ? 'Declined' : 'Receipt ' + e.receipt_no}</p><p class="big num ${no ? 'dim' : tone(e)}">${signed(e)}</p></div><dl>${line('For', e.note)}${line('Type', e.kind === 'charge' ? 'Added debt' : 'Payoff')}${!no && e.created_by === e.resolved_by ? line('Set by', nameOf(e.created_by)) + line('Set', full(e.resolved_at)) : line('Submitted by', nameOf(e.created_by)) + line('Submitted', full(e.created_at)) + line(no ? 'Declined by' : 'Accepted by', nameOf(e.resolved_by)) + line(no ? 'Declined' : 'Accepted', full(e.resolved_at))}${no ? '' : line('Debt after', usd(e.balance_after))}</dl>${e.receipt ? `<h2 style="margin-top:0">${esc(count(e.receipt))}</h2><div style="margin-bottom:22px">${lines(e.receipt)}</div>` : ''}<button class="alt" data-shut>Done</button>`);
+  open(`<div class="slip"><p class="dim">${no ? 'Declined' : 'Receipt ' + e.receipt_no}</p><p class="big num ${no ? 'dim' : tone(e)}">${signed(e)}</p></div><dl>${line('For', e.note)}${line('Type', e.kind === 'charge' ? 'Added debt' : 'Payoff')}${!no && e.created_by === e.resolved_by ? line('Set by', nameOf(e.created_by)) + line('Set', full(e.resolved_at)) : line('Submitted by', nameOf(e.created_by)) + line('Submitted', full(e.created_at)) + line(no ? 'Declined by' : 'Accepted by', nameOf(e.resolved_by)) + line(no ? 'Declined' : 'Accepted', full(e.resolved_at))}${no ? '' : line('Debt after', usd(e.balance_after))}</dl>${e.replaces ? `<h2 style="margin-top:0">How you got there</h2><div style="margin-bottom:22px">${thread(e)}</div>` : ''}${got ? `<h2 style="margin-top:0">${esc(count(got))}${e.replaces ? ', as first asked' : ''}</h2><div style="margin-bottom:22px">${lines(got)}</div>` : ''}<button class="alt" data-shut>Done</button>`);
 };
 $('me').onclick = () => {
   open(`<div class="slip"><p style="font-size:22px;font-weight:600">${esc(mine().name)}</p><p class="dim">Sharing with ${esc(other().name)}</p></div><button class="main" id="out" style="margin:0 0 10px">${store.demo ? `Switch to ${esc(other().name)}` : 'Sign out'}</button>${store.demo ? '' : `${push.live() ? `<button class="alt" id="bell" style="margin-bottom:10px">Turn ${push.isOn() ? 'off' : 'on'} notifications</button>` : ''}<button class="alt" id="chpw" style="margin-bottom:10px">Change password</button>`}<button class="alt" data-shut>Done</button>`);
@@ -667,6 +754,9 @@ function passwordForm() {
   };
 }
 
+// The iPhone slides the page up for its keyboard; keep the strip behind the clock in place.
+if (window.visualViewport) { const pan = () => app.style.setProperty('--pan', Math.max(0, visualViewport.pageTop) + 'px'); visualViewport.addEventListener('scroll', pan); visualViewport.addEventListener('resize', pan); }
+
 /* ---------- Start ---------- */
 $('gate').onsubmit = async e => {
   e.preventDefault(); if ($('creds').hidden) return;
@@ -683,7 +773,7 @@ function signedIn() {
   push.start().catch(e => console.error(e));
   if (location.hash === '#confirm') { history.replaceState(null, '', location.pathname); tab('confirm'); }
 }
-navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'confirm') { if (S) { closeScan(); tab('confirm'); } quiet(); } });
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'confirm') { if (S && !deal) { closeScan(); tab('confirm'); } quiet(); } });
 const first = () => refresh().catch(e => gate(e.message, 'retry'));
 $('retry').onclick = first;
 

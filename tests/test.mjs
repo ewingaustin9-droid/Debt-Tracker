@@ -12,6 +12,7 @@ insert into auth.users values('${U.a}','person-one@example.com'),('${U.b}','pers
 await db.exec(fs.readFileSync(A+'1-schema.sql','utf8'));
 await db.exec(fs.readFileSync(A+'2-people.sql','utf8').replace('NAME ONE','Dana').replace('NAME TWO','Alex'));
 await db.exec(`create role service_role; create schema net; create table net.calls(url text,body jsonb); create function net.http_post(url text,body jsonb) returns bigint language sql as $$insert into net.calls values(url,body);select 1::bigint$$;`);
+await db.exec(fs.readFileSync(A+'4-negotiate.sql','utf8'));
 await db.exec(fs.readFileSync(A+'3-notifications.sql','utf8').replace('create extension if not exists pg_net;',''));
 const as=(uid,q,p=[])=>db.transaction(async t=>{await t.query(`select set_config('app.uid',$1,true)`,[uid||'']);await t.exec(`set local role ${uid?'authenticated':'anon'}`);return (await t.query(q,p)).rows});
 const no=async(n,uid,q,p)=>{try{const r=await as(uid,q,p);ok(n,false,JSON.stringify(r))}catch(e){ok(n,true,'-> '+e.message)}};
@@ -30,6 +31,7 @@ http.createServer(async(q,r)=>{const u=new URL(q.url,'http://x');let b='';for aw
  if(!DEMO&&u.pathname==='/reader.js'){r.writeHead(200,{'content-type':'text/javascript'});return r.end(`window.readPicture=async b=>{const x=await fetch('/fake-read?'+b.type),j=await x.json();if(!x.ok)throw Error(j.error);return j}`)}
  if(u.pathname==='/fake-read'){imgs.push(u.search);return send(...reads.shift())}
  try{if(u.pathname==='/rest/v1/members')return send(200,await as(uid,'select * from members'));
+ if(u.pathname==='/rest/v1/entry_photos')return send(200,await as(uid,'select image from entry_photos where entry=$1',[u.searchParams.get('entry').slice(3)]));
  if(u.pathname==='/rest/v1/entries')return send(200,await as(uid,`select * from entries where status<>'cancelled' order by created_at desc limit 1000`));
  if(u.pathname.startsWith('/rest/v1/rpc/')){const f=u.pathname.split('/').pop(),o=JSON.parse(b),k=Object.keys(o);await as(uid,`select ${f}(${k.map((x,i)=>`${x}=>$${i+1}`)})`,Object.values(o));return send(204)}
  }catch(e){return send(400,{message:e.message,code:e.code})}
@@ -70,7 +72,7 @@ await a.reload();await a.waitForSelector('#app:not([hidden])');ok('stays signed 
 await go(a,'confirm');await a.tap('#amount');await a.waitForTimeout(500);
 for(const k of['1','2','.','5','5','9','del'])await a.tap(`[data-key="${k}"]`);ok('keypad',await a.inputValue('#amount')==='12.5',await a.inputValue('#amount'));
 const kb=await a.locator('[data-key=ok]').boundingBox(),k3=await a.locator('[data-key="3"]').boundingBox(),am=await a.locator('#amount').boundingBox();ok('check right above keys',k3.y-kb.y-kb.height<=10&&am.y+am.height<=kb.y,JSON.stringify([am.y,kb.y,k3.y]));await a.screenshot({path:'shots/p1.png'});
-await a.tap('[data-key=ok]');await a.waitForTimeout(600);ok('check moves to note, pad closes',await a.evaluate(()=>document.activeElement.id==='note'&&!document.querySelector('.padded')));await a.tap('#noteok');
+await a.tap('[data-key=ok]');await a.waitForTimeout(600);ok('check moves to note, pad closes',await a.evaluate(()=>document.activeElement.id==='note'&&!document.querySelector('.padded')));await a.evaluate(()=>document.activeElement.blur());
 const T=()=>a.textContent('#sum .t span:last-child');
 await a.setInputFiles('#photo','sample.png');await a.waitForSelector('#use');ok('jpeg sent',imgs[0]==='?image/jpeg');ok('total ticked by default',await a.isChecked('#whole')&&await T()==='$68.44');
 const tk=n=>a.locator(`label:has(#${n})`).tap();
@@ -90,6 +92,26 @@ await a.setInputFiles('#photo','sample.png');await a.waitForSelector('#use');ok(
 for(const n of['not set up'])await bad2(n);
 await no('receipt must add up',U.a,`select submit_entry(gen_random_uuid(),'payment',500,'x','{"items":[{"name":"a","cents":1}],"tax":0,"other":0}')`);
 const m=await br.newPage({viewport:{width:1990,height:850}});await m.setContent('<body style="margin:0;background:#444;display:flex;gap:8px">'+[1,2,3,4,5].map(i=>`<img src="data:image/png;base64,${fs.readFileSync('shots/'+['','p1','n1','n2','n3','p3'][i]+'.png','base64')}">`).join(''));await m.screenshot({path:'shots/all.png'});
+
+// negotiate
+const quietly=async(p,q)=>{for(let i=0;i<20&&await p.locator('[data-act=cancel],[data-act=accept]').count();i++){await p.locator('[data-act=cancel],[data-act=decline]').first().click();await p.waitForTimeout(500)}};
+await go(a,'confirm');await quietly(a);await poke(b);await go(b,'confirm');await b.waitForSelector('[data-act]',{state:'detached'});
+const was=await a.evaluate(()=>document.querySelector('#total').textContent);
+await a.tap('#note');ok('no check on an empty box',await a.isHidden('#noteok'));await a.fill('#note','abc');{const f=await a.locator('#note').boundingBox(),k=await a.locator('#noteok').boundingBox();ok('check centred in the box',Math.abs(f.y+f.height/2-k.y-k.height/2)<.6&&Math.abs((f.x+f.width-k.x-k.width)-(k.y-f.y))<1.5,JSON.stringify([f,k]))}await a.waitForTimeout(500);await a.screenshot({path:'shots/k.png'});
+await sub(b,'charge','45','Concert <i>ticket</i>');await b.waitForSelector('[data-act=cancel]');await poke(a);await a.waitForSelector('[data-act=negotiate]');await a.waitForTimeout(300);await a.screenshot({path:'shots/g1.png'});
+await a.tap('[data-act=negotiate]');await a.waitForTimeout(500);for(const k of['4','5'])await a.tap(`[data-key="${k}"]`);ok('same amount refused',await a.isDisabled('#nsend')&&(await a.textContent('#nerr')).includes('same'));
+await a.tap('[data-key=clear]');for(const k of['3','0'])await a.tap(`[data-key="${k}"]`);await a.tap('[data-key=ok]');await a.waitForTimeout(500);await a.fill('#nreason','I paid <b>parking</b>');await a.setInputFiles('#nphoto','sample.png');await a.waitForSelector('#nshot:not([hidden])');await a.evaluate(()=>document.activeElement.blur());await a.waitForTimeout(300);await a.screenshot({path:'shots/g2.png'});
+await a.tap('#nsend');await a.waitForSelector('#nego',{state:'hidden'});await a.waitForSelector('[data-act=cancel]');ok('offer sent, total unchanged',await a.evaluate(()=>document.querySelector('#total').textContent)===was);
+await poke(b);await b.waitForSelector('[data-act=negotiate]');ok('they see amount and reason',(await b.textContent('#incoming')).includes('$30.00')&&(await b.textContent('#incoming')).includes('I paid <b>parking</b>'));
+await b.tap('[data-photo]');await b.waitForSelector('#incoming .shot');await b.waitForTimeout(300);ok('picture loads',await b.evaluate(()=>document.querySelector('#incoming .shot').naturalWidth>0));await b.screenshot({path:'shots/g3.png',fullPage:true});
+await a.tap('[data-act=cancel]');await a.waitForSelector('[data-act=accept]');ok('taking it back restores the request',(await a.textContent('#incoming')).includes('$45.00'));
+const offer=async(p,amt)=>{await p.waitForSelector('[data-act=negotiate]');await p.tap('[data-act=negotiate]');await p.fill('#namount',amt);await p.tap('[data-key=ok]');await p.waitForTimeout(400);await p.tap('#nsend');await p.waitForSelector('#nego',{state:'hidden'})};
+await offer(a,'30');await poke(b);await b.waitForFunction(()=>document.querySelector('#incoming').textContent.includes('$30.00'));await offer(b,'40');await poke(a);await a.waitForFunction(()=>document.querySelector('#incoming .big')?.textContent.includes('$40.00'));
+{const e=(await db.query("select id,status from entries where note like 'Concert%'")).rows,p=e.find(x=>x.status==='pending').id,o=e.find(x=>x.status==='countered').id;ok('one open offer',e.filter(x=>x.status==='pending').length===1);
+await no('own offer',U.b,`select negotiate_entry($1,gen_random_uuid(),5)`,[p]);await no('old offer',U.a,`select negotiate_entry($1,gen_random_uuid(),5)`,[o]);await no('accept old offer',U.a,`select respond_entry($1,true)`,[o]);await no('stranger offer',U.x,`select negotiate_entry($1,gen_random_uuid(),5)`,[p]);await no('anon offer',null,`select negotiate_entry($1,gen_random_uuid(),5)`,[p]);await no('bad picture',U.a,`select negotiate_entry($1,gen_random_uuid(),5,'x','data:text/html;base64,AAAA')`,[p]);await no('negative offer',U.a,`select negotiate_entry($1,gen_random_uuid(),-5)`,[p]);
+ok('stranger sees no pictures',(await db.query('select 1 from entry_photos')).rows.length===1&&(await as(U.x,'select * from entry_photos')).length===0)}
+await a.tap('[data-act=accept]');await a.waitForSelector('[data-act=accept]',{state:'detached'});await go(a,'receipts');await a.locator('.row').first().click();await a.waitForTimeout(500);ok('receipt shows the agreed amount and how',(await a.textContent('#sheet')).includes('+$40.00')&&(await a.textContent('#sheet')).includes('$45.00 asked')&&(await a.textContent('#sheet')).includes('$30.00 offered'));await a.screenshot({path:'shots/g4.png'});await a.tap('#sheet [data-shut]');await a.waitForTimeout(500);
+await sub(a,'payment','40','Paid back the ticket');await a.waitForSelector('[data-act=cancel]');await poke(b);await go(b,'confirm');await b.tap('[data-act=accept]');await b.waitForTimeout(400);
 
 await go(a,'home');await a.tap('#me');await a.waitForTimeout(500);await a.tap('#chpw');await a.fill('#newpw','longenough1');await a.fill('#newpw2','different');await a.tap('#pwsave');ok('password mismatch',(await a.textContent('#pwerr')).includes('match')&&!newPw);await a.screenshot({path:'shots/pw.png'});await a.fill('#newpw2','longenough1');await a.tap('#pwsave');await a.waitForTimeout(700);ok('password changed',newPw==='longenough1'&&!await a.evaluate(()=>sheet.open));
 // cheating

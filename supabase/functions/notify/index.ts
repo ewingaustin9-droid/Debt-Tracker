@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     if (req.method === "GET") return reply(200, { key: (await keys()).public_key });
     const { id } = await req.json().catch(() => ({}));
     if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return reply(400, { error: "bad id" });
-    const e = must(await db.from("entries").select("id, kind, amount_cents, note, created_by, status").eq("id", id).maybeSingle());
+    const e = must(await db.from("entries").select("id, kind, amount_cents, note, created_by, status, replaces, reason").eq("id", id).maybeSingle());
     if (!e || e.status !== "pending") return reply(200, { sent: 0 });
     if ((await db.from("push_sent").insert({ entry: id })).error) return reply(200, { sent: 0 });  // already announced
 
@@ -33,8 +33,8 @@ Deno.serve(async (req) => {
     const devices = must(await db.from("push_devices").select("endpoint, p256dh, auth").eq("member", to.id))!;
     const usd = (e.amount_cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
     const message = JSON.stringify({
-      title: e.kind === "charge" ? `New debt request: +${usd}` : `New payment request: −${usd}`,
-      body: `${from.name}: ${e.note}`, tag: e.id,
+      title: e.replaces ? `Counter-offer: ${usd}` : e.kind === "charge" ? `New debt request: +${usd}` : `New payment request: −${usd}`,
+      body: `${from.name}: ${e.note}${e.reason ? `. “${e.reason}”` : ""}`, tag: e.id,
     });
     const { public_key: publicKey, private_key: privateKey } = await keys();
     const results = await Promise.all(devices.map(async (d) => {
